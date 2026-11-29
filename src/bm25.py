@@ -97,23 +97,25 @@ class BM25:
         return [self.pubkeys[doc_id] for doc_id in best]
 
 
-def evaluate(index, claims):
+def evaluate(index, claims, k=TOP_K):
     rows = []
     for claim in claims:
-        top = index.search(claim["text"], claim["language"])
-        rows.append(
-            {
-                "id": claim["id"],
-                "language": claim["language"],
-                "pubkey": claim["pubkey"],
-                "rank": rank_of(claim["pubkey"], top),
-                "top5": top,
-            }
-        )
+        query_language = claim.get("query_language", claim["language"])
+        top = index.search(claim["text"], query_language, k)
+        row = {
+            "id": claim["id"],
+            "language": claim["language"],
+            "pubkey": claim["pubkey"],
+            "rank": rank_of(claim["pubkey"], top),
+            "top5": top[:TOP_K],
+        }
+        if k != TOP_K:
+            row["top"] = top
+        rows.append(row)
     return evaluate_rankings(rows), rows
 
 
-def save_results(totals, rows, name="bm25_dev", fields=None):
+def save_results(totals, rows, name="A1", fields=None):
     RANKINGS_DIR.mkdir(parents=True, exist_ok=True)
     METRICS_DIR.mkdir(parents=True, exist_ok=True)
     summary = {
@@ -128,7 +130,7 @@ def save_results(totals, rows, name="bm25_dev", fields=None):
             "min_length": 2,
             "query_terms": "unique",
             "article_stopwords": "en",
-            "claim_stopwords": "claim language",
+            "claim_stopwords": "query_language if set, otherwise the claim language",
             "tie_break": "higher score, then smaller pubkey",
         },
         "stopwords": {language: sorted(words) for language, words in STOPWORDS.items()},
@@ -137,16 +139,17 @@ def save_results(totals, rows, name="bm25_dev", fields=None):
     }
     with open(METRICS_DIR / f"{name}.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
-    with open(RANKINGS_DIR / f"{name}_top5.jsonl", "w", encoding="utf-8") as f:
+    with open(RANKINGS_DIR / f"{name}.jsonl", "w", encoding="utf-8") as f:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def run(articles, claims, name="bm25_dev", fields=None):
+def run(articles, claims, name="A1", fields=None, k=TOP_K, save=True):
     dev_claims = [claim for claim in claims if claim["split"] == "dev"]
     index = BM25(articles)
-    totals, rows = evaluate(index, dev_claims)
-    save_results(totals, rows, name, fields)
+    totals, rows = evaluate(index, dev_claims, k)
+    if save:
+        save_results(totals, rows, name, fields)
     return totals, rows
 
 

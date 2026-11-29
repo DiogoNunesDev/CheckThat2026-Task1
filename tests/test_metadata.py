@@ -19,11 +19,11 @@ class TestMetadata(unittest.TestCase):
                 "authors": "Author",
             }
         ]
-        self.assertEqual(build(articles, "B1")[0]["text"], "Title")
-        self.assertEqual(build(articles, "B2")[0]["text"], "Title Abstract")
+        self.assertEqual(build(articles, "B1")[0]["text"], "Title Abstract")
+        self.assertEqual(build(articles, "B2")[0]["text"], "Title Abstract Author")
         self.assertEqual(build(articles, "B3")[0]["text"], "Title Abstract Venue")
-        self.assertEqual(build(articles, "B4")[0]["text"], "Title Abstract Venue Author")
-        self.assertEqual(article_text(build(articles, "B1")[0]), "Title")
+        self.assertEqual(build(articles, "B4")[0]["text"], "Title Abstract Author Venue")
+        self.assertEqual(article_text(build(articles, "B1")[0]), "Title Abstract")
 
 
 if __name__ == "__main__":

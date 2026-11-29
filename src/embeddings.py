@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -50,9 +51,21 @@ def encode(model, texts, batch_size):
     )
 
 
+def cache_path(model_name, articles):
+    if articles and "title" in articles[0]:
+        return CACHE_DIR / f"{model_name}.npz"
+    digest = hashlib.sha256()
+    for article in articles:
+        digest.update(str(article["pubkey"]).encode())
+        digest.update(b"\0")
+        digest.update(article_text(article).encode())
+        digest.update(b"\0")
+    return CACHE_DIR / f"{model_name}-{digest.hexdigest()[:12]}.npz"
+
+
 def article_embeddings(model, model_name, articles):
     pubkeys = [article["pubkey"] for article in articles]
-    path = CACHE_DIR / f"{model_name}.npz"
+    path = cache_path(model_name, articles)
     if path.exists():
         saved = np.load(path)
         if saved["pubkey"].tolist() == pubkeys:
@@ -65,7 +78,7 @@ def article_embeddings(model, model_name, articles):
     return embeddings
 
 
-def search(model_name, claims, articles):
+def search(model_name, claims, articles, name, fields=None, k=TOP_K, save=True):
     model = SentenceTransformer(MODELS[model_name])
     model.max_seq_length = MAX_LENGTH
     documents = article_embeddings(model, model_name, articles)
@@ -76,37 +89,38 @@ def search(model_name, claims, articles):
 
     rows = []
     for claim, claim_scores in zip(dev_claims, scores):
-        top = top_pubkeys(claim_scores, pubkeys)
-        rows.append(
-            {
-                "id": claim["id"],
-                "language": claim["language"],
-                "pubkey": claim["pubkey"],
-                "rank": rank_of(claim["pubkey"], top),
-                "top5": top,
-            }
-        )
+        top = top_pubkeys(claim_scores, pubkeys, k)
+        row = {
+            "id": claim["id"],
+            "language": claim["language"],
+            "pubkey": claim["pubkey"],
+            "rank": rank_of(claim["pubkey"], top),
+            "top5": top[:TOP_K],
+        }
+        if k != TOP_K:
+            row["top"] = top
+        rows.append(row)
 
     totals = evaluate_rankings(rows)
-    save_results(model_name, totals, rows)
+    if save:
+        save_results(model_name, totals, rows, name, fields)
     return rows
 
 
-def save_results(model_name, totals, rows):
+def save_results(model_name, totals, rows, name, fields=None):
     RANKINGS_DIR.mkdir(parents=True, exist_ok=True)
     METRICS_DIR.mkdir(parents=True, exist_ok=True)
     summary = {
         "model": MODELS[model_name],
         "split": "dev",
-        "fields": ["title", "abstract"],
+        "fields": fields or ["title", "abstract"],
         "max_seq_length": MAX_LENGTH,
         "top_k": TOP_K,
         "by_language": totals["by_language"],
         "mean": totals["mean"],
     }
-    name = f"embeddings_{model_name}_dev"
     with open(METRICS_DIR / f"{name}.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
-    with open(RANKINGS_DIR / f"{name}_top5.jsonl", "w", encoding="utf-8") as f:
+    with open(RANKINGS_DIR / f"{name}.jsonl", "w", encoding="utf-8") as f:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")

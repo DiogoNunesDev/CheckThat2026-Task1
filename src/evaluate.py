@@ -5,8 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 K = 5
 LANGUAGES = ("en", "de", "fr")
-RANKINGS_PATH = ROOT / "results" / "rankings" / "bm25_dev_top5.jsonl"
-EVALUATION_PATH = ROOT / "results" / "metrics" / "evaluation_dev.json"
+RANKINGS_PATH = ROOT / "results" / "rankings" / "A1.jsonl"
 
 
 def rank_of(pubkey, top, k=K):
@@ -137,18 +136,8 @@ def read_jsonl(path):
     return queries
 
 
-def save_metrics(result, path):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(result, f, ensure_ascii=False, indent=2)
-        f.write("\n")
-
-
 def main():
-    result = evaluate_rankings(read_jsonl(RANKINGS_PATH))
-    result["split"] = "dev"
-    save_metrics(result, EVALUATION_PATH)
+    evaluate_rankings(read_jsonl(RANKINGS_PATH))
 
 
 if __name__ == "__main__":

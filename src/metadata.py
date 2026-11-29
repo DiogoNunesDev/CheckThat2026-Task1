@@ -1,8 +1,8 @@
 FIELDS = {
-    "B1": ["title"],
-    "B2": ["title", "abstract"],
+    "B1": ["title", "abstract"],
+    "B2": ["title", "abstract", "authors"],
     "B3": ["title", "abstract", "venue"],
-    "B4": ["title", "abstract", "venue", "authors"],
+    "B4": ["title", "abstract", "authors", "venue"],
 }
 
 
