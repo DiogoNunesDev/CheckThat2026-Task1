@@ -3,33 +3,34 @@
   "candidates": "C3",
   "depth": 100,
   "max_length": 512,
-  "batch_size": 4,
+  "queries": "original + English translation",
   "top_k": 5,
+  "instruction": "Given a social-media claim, retrieve the scientific paper it refers to.",
+  "score": "log P(yes) - log P(no), float32",
   "split": "dev",
   "by_language": {
     "en": {
       "n": 3905,
-      "mrr": 0.6114297908664104,
-      "recall": 0.7165172855313701,
-      "ndcg": 0.6378102733073956
+      "mrr": 0.6165428937259921,
+      "recall": 0.717797695262484,
+      "ndcg": 0.6419928505931852
     },
     "de": {
       "n": 386,
-      "mrr": 0.5055699481865286,
+      "mrr": 0.5051381692573403,
       "recall": 0.6113989637305699,
-      "ndcg": 0.5323483896087866
+      "ndcg": 0.5320091933560108
     },
     "fr": {
       "n": 702,
-      "mrr": 0.6553656220322883,
-      "recall": 0.7606837606837606,
-      "ndcg": 0.68160654596182
+      "mrr": 0.6578822412155743,
+      "recall": 0.7592592592592593,
+      "ndcg": 0.6832006822100327
     }
   },
   "mean": {
-    "mrr": 0.5907884536950757,
-    "recall": 0.6962000033152336,
-    "ndcg": 0.6172550696260007
-  },
-  "instruction": "Given a social-media claim, retrieve the scientific paper it refers to."
+    "mrr": 0.5931877680663022,
+    "recall": 0.696151972750771,
+    "ndcg": 0.6190675753864096
+  }
 }

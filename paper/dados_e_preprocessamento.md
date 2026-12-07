@@ -1,12 +1,12 @@
 # Dados e pré-processamento
 
-Tarefa: dada uma afirmação de rede social, encontrar o artigo científico a que ela se refere, dentro de uma coleção de 10 000 publicações.
+Tarefa: dada uma afirmação publicada numa rede social, encontrar o artigo científico a que ela se refere, dentro de uma coleção de 10 000 publicações.
 
 ## O que há em cada ficheiro
 
 A coleção é uma só e serve para todos os idiomas. As afirmações estão em inglês, alemão e francês. Os artigos estão em inglês.
 
-`collection_data.json` tem 10 000 publicações. Cada uma tem um `pubkey` único e quatro campos de texto: `title`, `abstract`, `venue` e `authors`. Nenhum campo vazio. O campo `authors` junta o nome e a afiliação no mesmo texto.
+`collection_data.json` tem 10 000 publicações. Cada uma tem um `pubkey` único e quatro campos de texto: `title`, `abstract`, `venue` e `authors`. Nenhum campo está vazio. O campo `authors` junta o nome e a afiliação no mesmo texto.
 
 As afirmações têm `index`, `text` e `pubkey`. O `pubkey` é o artigo certo. Todas as afirmações, incluindo as de teste, apontam para um artigo que existe na coleção.
 
@@ -28,7 +28,7 @@ Dentro de cada idioma, train, dev e test não partilham artigos. O `index` repet
 
 ## Ruído encontrado
 
-Nas afirmações, o ruído é típico de rede social:
+Nas afirmações, o ruído é típico das redes sociais:
 
 - 38,5% têm `@menções`
 - 24,3% têm `#hashtags`
@@ -42,9 +42,9 @@ Não há URLs nas afirmações. Nos artigos, o problema mais comum é HTML no t�
 A função `clean_text` aplica a mesma limpeza às afirmações e aos artigos:
 
 1. Converte entidades HTML e normaliza o Unicode.
-2. Une hífens especiais num hífen normal (`COVID‑19` fica `COVID-19`).
-3. Tira etiquetas HTML (`<i>N,N</i>` fica `N,N`).
-4. Tira URLs e `@menções`.
+2. Converte as variantes de hífen e os travessões (`‐`, `‑`, `–`, `—`, `−`) num hífen normal (`COVID‑19` fica `COVID-19`).
+3. Tira etiquetas HTML conhecidas (`<i>N,N</i>` fica `N,N`; `CO<sub>2</sub>` fica `CO2`). Só saem as etiquetas HTML de uma lista fechada (`i`, `sub`, `scp`, …) e as etiquetas XML com prefixo (`jats:p`, `mml:math`): desigualdades como `p < 0.05 … n > 100` ficam no texto.
+4. Tira URLs e `@menções`. Uma segunda versão de cada afirmação (`text_mentions`) mantém a menção como palavras (`@TheLancet` fica `The Lancet`, `@Karl_Lauterbach` fica `Karl Lauterbach`), para as experiências B1m–B4m. A menção anonimizada `@user` sai nas duas versões.
 5. Tira o `#` e fica a palavra (`#COVID19` fica `COVID19`).
 6. Tira marcas de thread (`1/n Fresh study` fica `Fresh study`).
 7. Tira emojis e espaços a mais.
@@ -59,6 +59,8 @@ A limpeza grava quatro ficheiros em `data/processed`:
 - `colecao.json`: 10 000 artigos, com `pubkey`, `title`, `abstract`, `venue` e `authors`.
 - `colecao_base.json`: os mesmos 10 000 `pubkey`, com `text` igual a `title + abstract`.
 - `colecao_enriquecida.json`: os mesmos 10 000 `pubkey`, na mesma ordem, com `text` igual a `title + abstract + authors + venue`.
-- `afirmacoes.json`: 32 409 afirmações, com `id`, `index`, `language`, `split`, `pubkey` e `text`.
+- `afirmacoes.json`: 32 409 afirmações, com `id`, `index`, `language`, `split`, `pubkey`, `text` e `text_mentions`.
 
-Nenhuma afirmação ficou vazia. O texto mudou em 23 510 afirmações. Nos artigos, o título mudou em 1 278 casos e o resumo em 3 095, quase sempre por causa do HTML.
+Nenhuma afirmação ficou vazia. O texto mudou em 23 502 afirmações. Nos artigos, o título mudou em 1 278 casos e o resumo em 3 055. A causa mais comum são os hífens especiais e os travessões (1 054 títulos e 2 121 resumos); seguem-se as etiquetas HTML (260 títulos e 331 resumos) e as entidades HTML (41 títulos e 608 resumos). Um campo pode ter mais do que uma causa.
+
+A primeira versão da limpeza tirava tudo o que estava entre `<` e `>`, o que também apagava texto verdadeiro: tudo o que ficava entre um `<` de uma desigualdade, como `p < 0.05`, e o `>` seguinte, às vezes a maior parte do resumo. Eram 283 trechos, com 89 528 caracteres, em 168 resumos. O artigo certo de 1,3% das afirmações inglesas do dev e de 2,4% das do teste estava entre esses resumos. Todas as experiências foram corridas de novo com a limpeza corrigida.

@@ -1,0 +1,36 @@
+{
+  "model": "Qwen/Qwen3-Reranker-0.6B",
+  "candidates": "C3",
+  "depth": 100,
+  "max_length": 512,
+  "queries": "original + English translation",
+  "top_k": 5,
+  "instruction": "Given a social-media claim, retrieve the scientific paper it refers to.",
+  "score": "log P(yes) - log P(no), float32",
+  "split": "test",
+  "by_language": {
+    "en": {
+      "n": 6076,
+      "mrr": 0.5920561773096341,
+      "recall": 0.6991441737985516,
+      "ndcg": 0.6190036558611016
+    },
+    "de": {
+      "n": 876,
+      "mrr": 0.5349124809741242,
+      "recall": 0.658675799086758,
+      "ndcg": 0.5657395920344038
+    },
+    "fr": {
+      "n": 1220,
+      "mrr": 0.6027049180327873,
+      "recall": 0.7032786885245902,
+      "ndcg": 0.627917704082065
+    }
+  },
+  "mean": {
+    "mrr": 0.5765578587721819,
+    "recall": 0.6870328871366332,
+    "ndcg": 0.6042203173258568
+  }
+}

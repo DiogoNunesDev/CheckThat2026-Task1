@@ -3,3 +3,12 @@ data/
 __pycache__/
 *.pyc
 .env
+
+# Derived from the gated dataset or rebuilt on demand: not shared.
+results/embeddings/
+results/checkpoints/
+results/logs/
+results/metrics/smoke/
+results/rankings/smoke/
+# Quotes claims and abstracts of the dataset, which may not be made public.
+results/analysis/*/examples.md
