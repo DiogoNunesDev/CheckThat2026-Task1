@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from reranking import order_by_score, rank_candidates
+from reranking import INSTRUCTION, QWEN_MODEL, order_by_score, qwen_scorer_id, rank_candidates
 
 ARTICLES = [
     {"pubkey": pubkey, "title": f"title {pubkey}", "abstract": f"abstract {pubkey}"}
@@ -46,6 +46,7 @@ class TestReranking(unittest.TestCase):
             self.assertEqual(first[0]["top5"], [3, 2, 1])
             self.assertEqual(first[0]["rank"], 1)
             self.assertNotIn("key", first[0])
+            self.assertNotIn("scores", first[0])
             self.assertEqual(scorer.pairs, 3)
 
             # The same input is read back from the checkpoint.
@@ -77,6 +78,52 @@ class TestReranking(unittest.TestCase):
             self.assertEqual(scorer.pairs, 6)
             rank_candidates(rows, ARTICLES, claims, scorer, checkpoint, "model")
             self.assertEqual(scorer.pairs, 6)
+
+    def test_c5_scorer_string_stays_the_same(self):
+        # C5 checkpoints are reused only when this string is unchanged.
+        self.assertEqual(
+            qwen_scorer_id(QWEN_MODEL, 512),
+            f"{QWEN_MODEL} v2 512/256 {INSTRUCTION} log-odds float32",
+        )
+        self.assertNotEqual(qwen_scorer_id(QWEN_MODEL, 1024), qwen_scorer_id(QWEN_MODEL, 512))
+
+    def test_scores_are_kept_and_reused(self):
+        claims = [{"id": "en_dev_0", "text": "a claim"}]
+        rows = [candidates_row("en_dev_0", 3, [1, 2, 3])]
+        with tempfile.TemporaryDirectory() as folder:
+            checkpoint = Path(folder) / "dev-C9-qwen.jsonl"
+            scorer = CountingScorer()
+            first = rank_candidates(
+                rows, ARTICLES, claims, scorer, checkpoint, "model", keep_scores=True
+            )
+            self.assertEqual(first[0]["scores"], {1: 1.0, 2: 2.0, 3: 3.0})
+            again = rank_candidates(
+                rows, ARTICLES, claims, scorer, checkpoint, "model", keep_scores=True
+            )
+            self.assertEqual(again[0]["scores"], first[0]["scores"])
+            self.assertEqual(scorer.pairs, 3)
+
+    def test_a_different_document_is_scored_again(self):
+        claims = [{"id": "en_dev_0", "text": "a claim"}]
+        rows = [candidates_row("en_dev_0", 3, [1, 2, 3])]
+        seen = []
+
+        def capture(pairs):
+            seen.extend(document for _, document in pairs)
+            return [1.0] * len(pairs)
+
+        def titled(article):
+            return f"Title: {article['title']}"
+
+        with tempfile.TemporaryDirectory() as folder:
+            checkpoint = Path(folder) / "dev-C8.jsonl"
+            rank_candidates(rows, ARTICLES, claims, capture, checkpoint, "model", titled)
+            self.assertTrue(seen)
+            self.assertTrue(all(text.startswith("Title:") for text in seen))
+            rank_candidates(rows, ARTICLES, claims, capture, checkpoint, "model", titled)
+            self.assertEqual(len(seen), 3)
+            rank_candidates(rows, ARTICLES, claims, capture, checkpoint, "model")
+            self.assertGreater(len(seen), 3)
 
 
 if __name__ == "__main__":

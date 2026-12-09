@@ -9,6 +9,12 @@ Experiments beyond the plan:
               translation for BGE-M3 (B1t would be C1 and C2 themselves)
     C4-en     C4 with the English translation as the reranker query (no original text)
     C5-en     C5 with the English translation as the reranker query
+
+Zero-shot follow-ups. On dev, run one at a time, in this order:
+    C9        fixed weights of BM25, BGE-M3 and Qwen3-0.6B, tuned on dev
+    C7        C5 with the reranker context raised from 512 to 1024 tokens
+    C8        C7 with venue and author names placed before the abstract
+    C6        C5 with Qwen3-Reranker-4B at 512 tokens
 """
 
 import argparse
@@ -21,13 +27,15 @@ import evaluate
 import hybrid
 import metadata
 import reranking
+import score_fusion
 import translation
 from evaluate import DEPTH
 
 EXPERIMENT = "A1"
 BEST_EMBEDDING = "bge-m3"
 EXPERIMENTS = (
-    "A1 A2 A3 A4 A5 A6 A7 B1 B2 B3 B4 B1m B2m B3m B4m B2t B3t B4t C1 C2 C3 C4 C4-en C5 C5-en".split()
+    "A1 A2 A3 A4 A5 A6 A7 B1 B2 B3 B4 B1m B2m B3m B4m B2t B3t B4t "
+    "C1 C2 C3 C4 C4-en C5 C5-en C6 C7 C8 C9".split()
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +54,7 @@ def with_mentions(claims):
 
 
 def first_stage(claims, articles, split):
-    """C1 and C2 at depth 100, computed once per split and reused by C3, C4 and C5."""
+    """C1 and C2 at depth 100, computed once per split and reused by C3 and the rerankers."""
     if split not in _first_stage:
         lexical = bm25.run(articles, translation.translate(claims), k=DEPTH, save=False, split=split)
         semantic = embeddings.search(
@@ -133,6 +141,50 @@ def run_experiment(experiment, claims, articles, split="dev"):
         model = reranking.BGE_MODEL if base == "C4" else reranking.QWEN_MODEL
         instruction = None if base == "C4" else reranking.INSTRUCTION
         reranking.finish(rows, experiment, model, split, "English translation", instruction, True)
+    elif experiment == "C9":
+        score_fusion.run(
+            first_stage(claims, articles, split),
+            articles,
+            translation.translate(claims),
+            translation.original_and_translation(claims),
+            split,
+        )
+    elif experiment == "C7":
+        reranking.rerank_qwen(
+            first_stage(claims, articles, split),
+            articles,
+            translation.original_and_translation(claims),
+            "C7",
+            split,
+            "original + English translation",
+            max_length=1024,
+        )
+    elif experiment == "C8":
+        reranking.rerank_qwen(
+            first_stage(claims, articles, split),
+            articles,
+            translation.original_and_translation(claims),
+            "C8",
+            split,
+            "original + English translation",
+            max_length=1024,
+            document_of=metadata.reranker_document,
+            document="Title, Venue and author names before the abstract",
+        )
+    elif experiment == "C6":
+        reranking.rerank_qwen(
+            first_stage(claims, articles, split),
+            articles,
+            translation.original_and_translation(claims),
+            "C6",
+            split,
+            "original + English translation",
+            model_name=reranking.QWEN_4B_MODEL,
+            max_length=512,
+            batch_tokens=reranking.QWEN_4B_BATCH_TOKENS,
+            gpu_share=reranking.QWEN_4B_GPU_SHARE,
+            shrink_on_oom=True,
+        )
     else:
         raise ValueError(f"unknown experiment: {experiment}")
 

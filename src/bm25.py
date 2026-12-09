@@ -73,12 +73,13 @@ class BM25:
 
         self.num_docs = len(articles)
         self.avg_doc_length = sum(self.doc_lengths) / self.num_docs
+        self.doc_id = {pubkey: doc_id for doc_id, pubkey in enumerate(self.pubkeys)}
         self.idf = {
             term: math.log((self.num_docs - freq + 0.5) / (freq + 0.5) + 1)
             for term, freq in doc_frequency.items()
         }
 
-    def search(self, text, language, k=TOP_K):
+    def accumulate(self, text, language):
         scores = {}
         for term in set(tokenize(text, language)):
             idf = self.idf.get(term)
@@ -88,12 +89,20 @@ class BM25:
                 length = self.doc_lengths[doc_id]
                 denominator = freq + K1 * (1 - B + B * length / self.avg_doc_length)
                 scores[doc_id] = scores.get(doc_id, 0.0) + idf * (freq * (K1 + 1) / denominator)
+        return scores
 
+    def search(self, text, language, k=TOP_K):
+        scores = self.accumulate(text, language)
         best = sorted(
             scores,
             key=lambda doc_id: (-scores[doc_id], self.pubkeys[doc_id]),
         )[:k]
         return [self.pubkeys[doc_id] for doc_id in best]
+
+    def scores_for(self, text, language, pubkeys):
+        """BM25 of these papers. A paper that shares no query term scores 0."""
+        scores = self.accumulate(text, language)
+        return {pubkey: scores.get(self.doc_id[pubkey], 0.0) for pubkey in pubkeys}
 
     def fill(self, top, k=TOP_K):
         """Complete a list that has fewer than k papers with unmatched papers, smaller

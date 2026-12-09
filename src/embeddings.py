@@ -58,15 +58,21 @@ def batch_size_for(model_name):
     return BATCH_SIZE
 
 
-def limit_gpu_memory():
-    """Cap this process at GPU_SHARE of the card's memory.
+def limit_gpu_memory(share=GPU_SHARE):
+    """Cap this process at `share` of the card's memory.
 
     On Windows the NVIDIA driver lets an allocation spill into system memory instead of
     failing, which makes the GPU many times slower; PyTorch then never learns that the
     card is full and keeps growing its cache. Under a cap it frees its cache first.
+    A later call replaces the fraction. If the runtime refuses the change, the
+    fraction already chosen stays, except when the usual cap itself cannot be set.
     """
     if torch.cuda.is_available():
-        torch.cuda.set_per_process_memory_fraction(GPU_SHARE)
+        try:
+            torch.cuda.set_per_process_memory_fraction(share)
+        except RuntimeError:
+            if share == GPU_SHARE:
+                raise
 
 
 def unload():
@@ -142,6 +148,26 @@ def article_embeddings(model, model_name, articles):
     np.savez(temporary, embedding=embeddings, pubkey=np.array(pubkeys))
     os.replace(temporary, path)
     return embeddings
+
+
+def score_candidates(model_name, claims, articles, candidates):
+    """Cosine similarity of each claim with its own candidate papers.
+
+    The vectors are the ones search() uses, so a score here is the score that placed
+    the paper in the full-collection ranking.
+    """
+    model = load_model(model_name)
+    documents = article_embeddings(model, model_name, articles)
+    pubkey_index = {article["pubkey"]: index for index, article in enumerate(articles)}
+    queries = [add_prefix(claim["text"], model_name, "query") for claim in claims]
+    vectors = encode(model, queries, batch_size_for(model_name))
+    scored = {}
+    for claim, vector in zip(claims, vectors):
+        pubkeys = candidates[claim["id"]]
+        columns = [pubkey_index[pubkey] for pubkey in pubkeys]
+        values = documents[columns] @ vector
+        scored[claim["id"]] = {pubkey: float(value) for pubkey, value in zip(pubkeys, values)}
+    return scored
 
 
 def search(model_name, claims, articles, name=None, fields=None, k=TOP_K, save=True, split="dev"):

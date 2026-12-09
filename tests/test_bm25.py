@@ -46,6 +46,16 @@ class TestBM25(unittest.TestCase):
         # "transmission" only matches paper 3, which then beats paper 2 on "masks transmission".
         self.assertEqual(index.search("masks transmission", "en", k=3), [3, 2])
 
+    def test_scores_for_matches_the_ranking_and_is_zero_without_overlap(self):
+        index = BM25(articles())
+        scores = index.scores_for("vaccine", "en", [1, 2, 3])
+        self.assertGreater(scores[1], 0)
+        self.assertEqual(scores[2], 0.0)
+        self.assertEqual(scores[3], 0.0)
+        self.assertEqual(index.search("vaccine", "en", k=1), [1])
+        both = index.scores_for("masks transmission", "en", [2, 3])
+        self.assertGreater(both[3], both[2])
+
     def test_fill_completes_short_lists_with_unmatched_papers(self):
         index = BM25(articles())
         top = index.search("vaccine", "en", k=5)
