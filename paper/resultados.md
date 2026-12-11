@@ -45,7 +45,7 @@ A ordem dos sistemas principais é a mesma no desenvolvimento e no teste. A úni
 
 ## Variantes seguintes, no desenvolvimento
 
-A tabela é do desenvolvimento, com 4 993 afirmações. A referência é o C5, a fusão reordenada pelo Qwen3-Reranker-0.6B a 512 tokens, com MRR@5 de 0,5932. O C7 e o C8 não foram corridos no teste. O C9 foi, com os pesos fixados aqui.
+A tabela é do desenvolvimento, com 4 993 afirmações. A referência é o C5, a fusão reordenada pelo Qwen3-Reranker-0.6B a 512 tokens, com MRR@5 de 0,5932. O C6, o C7 e o C8 não foram corridos no teste: o de 4B levaria cerca de 17 horas e meia, e cada um dos de 1024 tokens cerca de 6 horas. O C9 foi, com os pesos fixados aqui.
 
 | Sistema | EN | DE | FR | Média |
 |---|---:|---:|---:|---:|

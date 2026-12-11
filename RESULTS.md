@@ -26,6 +26,7 @@ O ficheiro é gerado por `experiments/build_results_md.py` a partir de `experime
 13. Figuras
 14. Ressalvas e limitações
 15. O que falta
+16. Variantes seguintes (dezembro de 2026)
 
 Apêndices:
 - A: intervalos de confiança por idioma
@@ -38,7 +39,7 @@ Apêndices:
 
 ## 1. Resultados principais
 
-- **Sistema final: C5.** O BM25 pesquisa com a afirmação traduzida para inglês, e o BGE-M3 com a afirmação original seguida da tradução. O RRF funde os 100 primeiros de cada um, e o Qwen3-Reranker-0.6B reordena esses 100 candidatos. O C5 foi escolhido no dev, onde tem **0,5932**, o melhor resultado de todos os sistemas.
+- **Sistema final: C5.** O BM25 pesquisa com a afirmação traduzida para inglês, e o BGE-M3 com a afirmação original seguida da tradução. O RRF funde os 100 primeiros de cada um, e o Qwen3-Reranker-0.6B reordena esses 100 candidatos. O C5 foi escolhido no dev, onde tem **0,5932**, o melhor resultado de C1–C5. As variantes C6–C9, corridas depois, estão na secção 16. O C6 é mais alto no dev, mas esse modelo não foi corrido no teste.
 - **Teste: 0,5766** de MRR@5 oficial, com intervalo de confiança a 95% [0,557; 0,597]: EN 0,5921, DE 0,5349, FR 0,6027.
   - Ficaria na **16.ª posição entre 37** equipas, entre BoPC e Cobalt. A comparação é só indicativa, porque avaliámos depois de publicadas as etiquetas do teste e nunca submetemos.
 - **O que explica o resultado** (teste, média oficial; todas as diferenças abaixo são significativas depois da correção de Holm, exceto quando se indica o p):
@@ -716,6 +717,7 @@ O leaderboard oficial é a tabela "evaluation phase", com 37 equipas, em <https:
 | Sistema | Média | Posição pela média | De (posição) | En (posição) | Fr (posição) | Equipa logo acima | Equipa logo abaixo |
 |---|---:|---:|---|---|---|---|---|
 | C5 | 0,5766 | 16.ª | 0,5349 (17.ª) | 0,5921 (19.ª) | 0,6027 (17.ª) | BoPC (0,5940) | Cobalt (0,5746) |
+| C9 | 0,6048 | 13.ª | 0,5674 | 0,6203 | 0,6268 | varytrieval (0,6388) | FELLA (0,5961) |
 | C5-en | 0,5787 | 16.ª | 0,5411 (16.ª) | 0,5921 (19.ª) | 0,6030 (17.ª) | BoPC (0,5940) | Cobalt (0,5746) |
 | C4-en | 0,5460 | 20.ª | 0,5024 (18.ª) | 0,5575 (24.ª) | 0,5780 (19.ª) | Os reis da bola (0,5501) | NEXA (0,5435) |
 | C3 | 0,5003 | 26.ª | 0,4388 (28.ª) | 0,5448 (27.ª) | 0,5173 (31.ª) | AIR-M3-G1 (0,5062) | DELL (0,5000) |
@@ -726,7 +728,8 @@ O leaderboard oficial é a tabela "evaluation phase", com 37 equipas, em <https:
 
 - A média do leaderboard é a média simples de De, En e Fr, como a nossa.
 - As equipas submeteram durante a campanha, sem as etiquetas do teste. Nós avaliámos depois de as etiquetas serem publicadas, mas não escolhemos nada no teste. A posição é indicativa, não um resultado oficial.
-- O C5 é o sistema que apresentaríamos. O C5-en tem mais 0,002 no teste, mas não foi o sistema escolhido no dev, e a diferença não é significativa.
+- O C5 é o sistema confirmado no teste. O C5-en tem mais 0,002 no teste, mas não foi o sistema escolhido no dev, e a diferença não é significativa.
+- O C9, medido depois com pesos fixados no dev, tem 0,6048 no teste e ficaria em 13.º. O C6, o C7 e o C8 não entram nesta tabela: só foram corridos no dev. A secção 16 tem os números.
 - Uma submissão tardia (AKSH, 0,5200), feita antes da publicação das etiquetas, aparece à parte em [paper/leaderboard.md](paper/leaderboard.md) e não entra nesta classificação.
 
 ## 10. Efeito das correções da auditoria (antes vs. depois)
@@ -987,6 +990,29 @@ Cada figura está em `results/figures/dev/` e em `results/figures/test/`, em PNG
 2. **Anotação das falhas.** Ler cerca de 40 falhas em `results/analysis/<split>/examples.md` e agrupá-las em categorias, para a discussão e para o diapositivo 11. O ficheiro fica só no computador local.
 3. **Diapositivos**, a partir de [paper/apresentacao.md](paper/apresentacao.md).
 4. **Commit.** Primeiro apagar a pasta `Microsoft/` que ficou perdida no repositório, depois fazer commit de tudo o que está acima.
+
+## 16. Variantes seguintes (dezembro de 2026)
+
+Corridas depois de C1–C5, sobre os mesmos 100 candidatos da fusão C3. Nenhuma foi afinada. Os intervalos de confiança e os testes de permutação desta secção não foram calculados: os números vêm de `results/metrics/`.
+
+O C6, o C7 e o C8 ficaram só no desenvolvimento. O reranker de 4B levou cerca de 9 horas nas 4 993 afirmações do dev; no teste, com 8 172, seriam cerca de 17 horas e meia. O C7 e o C8, a 1024 tokens, levam cerca de 6 horas cada um no teste. Não houve tempo de GPU para os três. O C9, que no dev foi o melhor dos modelos de 0,6B, foi o único repetido no teste. Os pesos do C9 foram escolhidos no dev e aplicados no teste sem nova procura.
+
+A referência no dev é o C5, 0,5932. No teste, o C5 tem 0,5766.
+
+| ID | O que muda | Split | EN | DE | FR | Média | Δ face ao C5 |
+|---|---|---|---:|---:|---:|---:|---:|
+| C7 | Qwen3-0.6B, contexto de 1024 tokens, título + resumo | dev | 0,6248 | 0,5088 | 0,6597 | 0,5978 | +0,0046 |
+| C8 | C7, com revista e nomes dos autores antes do resumo | dev | 0,6445 | 0,5260 | 0,6676 | 0,6127 | +0,0195 |
+| C9 | soma ponderada de BM25, BGE-M3 e Qwen3-0.6B (0,1 / 0,1 / 0,8) | dev | 0,6441 | 0,5232 | 0,6787 | 0,6153 | +0,0222 |
+| C6 | Qwen3-Reranker-4B, 512 tokens, título + resumo | dev | 0,6692 | 0,5922 | 0,7140 | 0,6585 | +0,0653 |
+| C9 | os mesmos pesos | teste | 0,6203 | 0,5674 | 0,6268 | 0,6048 | +0,0283 |
+
+- **C7.** Alargar o contexto de 512 para 1024 tokens acrescenta 0,0046 no dev. O Recall@5 médio passa de 0,6962 para 0,7035 e o nDCG@5 de 0,6191 para 0,6244. O ganho existe nos três idiomas e é pequeno.
+- **C8.** A revista e os nomes dos autores ficam antes do resumo, com rótulo. As afiliações saem. No dev sobe 0,0149 face ao C7 e 0,0195 face ao C5. O inglês sobe 0,0196, o alemão 0,0172 e o francês 0,0079. O Recall@5 médio é 0,7077 e o nDCG@5 médio é 0,6366. O modelo corta o fim do texto, por isso estes campos, escritos no início, não saem fora nos artigos longos.
+- **C9.** As pontuações do BM25 (C1), do BGE-M3 (C2) e do Qwen3-0.6B a 512 tokens são normalizadas de 0 a 1 dentro dos 100 candidatos de cada afirmação e somadas com pesos fixos. A grelha de 0,1 no dev escolheu 0,1 / 0,1 / 0,8. Sozinho, dentro desses candidatos, o Qwen3 tem 0,5930, o BGE-M3 0,4871 e o BM25 0,4479. A soma chega a 0,6153 no dev (Recall@5 0,7069, nDCG@5 0,6384). O peso foi escolhido no mesmo split. No teste, sem nova procura, a média é 0,6048: +0,0282 em inglês, +0,0325 em alemão e +0,0241 em francês. O Recall@5 médio é 0,7013 e o nDCG@5 médio é 0,6290. Ficaria em 13.º entre 37 equipas, entre varytrieval (0,6388) e FELLA (0,5961). A posição é indicativa: não houve submissão.
+- **C6.** O mesmo candidato e o mesmo texto do C5, com o `Qwen/Qwen3-Reranker-4B`. No dev é o melhor resultado: 0,6585, mais 0,0653 do que o C5 e mais 0,0431 do que o C9. O Recall@5 médio é 0,7445 e o nDCG@5 médio é 0,6801. O teste não foi corrido.
+
+O BM25 e o BGE-M3 do C9 são o C1 e o C2: afirmação traduzida no BM25, afirmação original seguida da tradução no BGE-M3, título e resumo nos dois. A revista no BM25 e os autores no BGE-M3 tinham ganhos abaixo de 0,01 e não entram.
 
 ---
 
