@@ -43,6 +43,28 @@ No teste, o sistema final deixa o artigo certo fora dos cinco primeiros em 2 489
 
 A ordem dos sistemas principais é a mesma no desenvolvimento e no teste. A única troca é entre as duas consultas do Qwen3, e essa diferença não é significativa em nenhum dos splits.
 
+## Variantes seguintes, no desenvolvimento
+
+A tabela é do desenvolvimento, com 4 993 afirmações. A referência é o C5, a fusão reordenada pelo Qwen3-Reranker-0.6B a 512 tokens, com MRR@5 de 0,5932. O C7 e o C8 não foram corridos no teste. O C9 foi, com os pesos fixados aqui.
+
+| Sistema | EN | DE | FR | Média |
+|---|---:|---:|---:|---:|
+| C5, Qwen3-0.6B, 512 tokens | 0,6165 | 0,5051 | 0,6579 | 0,5932 |
+| C7, o mesmo modelo, 1024 tokens | 0,6248 | 0,5088 | 0,6597 | 0,5978 |
+| C8, C7 com revista e autores no início | 0,6445 | 0,5260 | 0,6676 | 0,6127 |
+| C9, soma ponderada de BM25, BGE-M3 e Qwen3 | 0,6441 | 0,5232 | 0,6787 | 0,6153 |
+| C6, Qwen3-Reranker-4B, 512 tokens | 0,6692 | 0,5922 | 0,7140 | 0,6585 |
+
+Subir o contexto de 512 para 1024 tokens, ainda só com título e resumo, acrescenta 0,0046. O Recall@5 médio passa de 0,6962 para 0,7035 e o nDCG@5 de 0,6191 para 0,6244. O ganho existe nos três idiomas e é pequeno.
+
+Pôr a revista e os nomes dos autores antes do resumo, a 1024 tokens, sobe o C7 em 0,0149 e o C5 em 0,0195. A média fica em 0,6127. O inglês sobe 0,0196, o alemão 0,0172 e o francês 0,0079. As afiliações não entram: o campo leva só o nome de cada autor. O Recall@5 médio é 0,7077 e o nDCG@5 médio é 0,6366.
+
+A soma ponderada usa as pontuações do BM25, do BGE-M3 e do Qwen3-0.6B a 512 tokens, normalizadas por afirmação dentro dos 100 candidatos. Os pesos foram escolhidos neste mesmo split, numa grelha de 0,1: 0,1 para o BM25, 0,1 para o BGE-M3 e 0,8 para o Qwen3. A média fica em 0,6153, mais 0,0222 do que o C5, com o inglês em 0,6441, o alemão em 0,5232 e o francês em 0,6787. O Recall@5 médio é 0,7069 e o nDCG@5 médio é 0,6384. É o melhor dos três. O peso foi escolhido no mesmo conjunto em que este número de desenvolvimento é medido.
+
+No teste, com esses pesos, o C9 tem MRR@5 de 0,6048: inglês 0,6203, alemão 0,5674, francês 0,6268. São mais 0,0283 do que o C5 no teste (0,5766). O Recall@5 médio é 0,7013 e o nDCG@5 médio é 0,6290. O ganho aparece nos três idiomas: +0,0282 em inglês, +0,0325 em alemão e +0,0241 em francês. Entre 37 equipas, 0,6048 ficaria em 13.º, entre varytrieval (0,6388) e FELLA (0,5961). A posição continua indicativa: não houve submissão.
+
+O Qwen3-Reranker-4B lê os mesmos 100 candidatos, a 512 tokens, só com título e resumo. No desenvolvimento a média é 0,6585, mais 0,0653 do que o C5 e mais 0,0431 do que o C9. O inglês sobe para 0,6692, o alemão para 0,5922 e o francês para 0,7140. O Recall@5 médio é 0,7445 e o nDCG@5 médio é 0,6801. É o melhor resultado neste split. O teste deste modelo não foi corrido.
+
 # Conclusões
 
 Os embeddings multilingues recuperam o que o BM25 perde quando a afirmação e o artigo partilham pouco vocabulário, e quando a afirmação não está em inglês. Traduzir a afirmação repõe a maior parte desse desempenho no BM25. Juntar as duas listas é melhor do que usar cada uma sozinha. A reordenação com o Qwen3-Reranker é o ganho seguinte, nos três idiomas.
@@ -53,6 +75,6 @@ Autores e revista ajudam pouco. Poucas afirmações os nomeiam, e o modelo denso
 
 Nenhum modelo foi afinado, e o split de treino não foi usado. A comparação com o leaderboard foi calculada depois da campanha.
 
-O BGE-M3 e os rerankers leem no máximo 512 tokens. Cerca de um quinto dos resumos é mais longo. Os metadados só entram na primeira fase. A qualidade da tradução não foi medida. A consulta só em inglês para o bge-reranker foi desenhada depois de a consulta bilingue falhar no desenvolvimento. O teste confirma esse resultado, mas o número de desenvolvimento dessa variante é exploratório.
+O BGE-M3 e o sistema final leem no máximo 512 tokens. Cerca de um quinto dos resumos é mais longo. No sistema final, os metadados só entram na primeira fase. A variante que os passa ao reranker, e a que alarga o contexto para 1024 tokens, estão medidas no desenvolvimento. A qualidade da tradução não foi medida. A consulta só em inglês para o bge-reranker foi desenhada depois de a consulta bilingue falhar no desenvolvimento. O teste confirma esse resultado, mas o número de desenvolvimento dessa variante é exploratório.
 
-O passo seguinte seria afinar um modelo denso com o split de treino, passar autores e revista ao reranker, e acrescentar uma etapa de verificação com um modelo de linguagem que escolha a fonte entre os candidatos já reordenados.
+O C9 já foi medido no teste. Falta repetir o C6, o C7 e o C8 nesse split, afinar um modelo denso com o split de treino, e acrescentar uma etapa de verificação com um modelo de linguagem que escolha a fonte entre os candidatos já reordenados.

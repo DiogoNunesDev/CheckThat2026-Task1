@@ -1,0 +1,44 @@
+{
+  "method": "weighted sum of min-max scores",
+  "weights": {
+    "bm25": 0.1,
+    "bge-m3": 0.1,
+    "qwen": 0.8
+  },
+  "weight_source": "dev search",
+  "grid_step": 0.1,
+  "normalization": "min-max within the C3 candidates of each claim",
+  "tie_break": "C3 order",
+  "channels": {
+    "bm25": "C1, translated claim, title + abstract",
+    "bge-m3": "C2, original + English translation, title + abstract",
+    "qwen": "Qwen/Qwen3-Reranker-0.6B, 512 tokens, title + abstract"
+  },
+  "top_k": 5,
+  "split": "dev",
+  "by_language": {
+    "en": {
+      "n": 3905,
+      "mrr": 0.6441357234314978,
+      "recall": 0.7285531370038413,
+      "ndcg": 0.6653301132907976
+    },
+    "de": {
+      "n": 386,
+      "mrr": 0.5232297063903282,
+      "recall": 0.6243523316062176,
+      "ndcg": 0.5487811073714698
+    },
+    "fr": {
+      "n": 702,
+      "mrr": 0.6786799620132951,
+      "recall": 0.7678062678062678,
+      "ndcg": 0.7010719145501731
+    }
+  },
+  "mean": {
+    "mrr": 0.6153484639450403,
+    "recall": 0.7069039121387756,
+    "ndcg": 0.6383943784041469
+  }
+}
