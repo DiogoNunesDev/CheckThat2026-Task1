@@ -4,12 +4,11 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from evaluate import evaluate_rankings, rank_of
+from evaluate import DEPTH, rank_of, ranking_row
+from evaluate import save_results as write_results
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED_DIR = ROOT / "data" / "processed"
-RANKINGS_DIR = ROOT / "results" / "rankings"
-METRICS_DIR = ROOT / "results" / "metrics"
 
 K1 = 1.5
 B = 0.75
@@ -74,12 +73,13 @@ class BM25:
 
         self.num_docs = len(articles)
         self.avg_doc_length = sum(self.doc_lengths) / self.num_docs
+        self.doc_id = {pubkey: doc_id for doc_id, pubkey in enumerate(self.pubkeys)}
         self.idf = {
             term: math.log((self.num_docs - freq + 0.5) / (freq + 0.5) + 1)
             for term, freq in doc_frequency.items()
         }
 
-    def search(self, text, language, k=TOP_K):
+    def accumulate(self, text, language):
         scores = {}
         for term in set(tokenize(text, language)):
             idf = self.idf.get(term)
@@ -89,40 +89,55 @@ class BM25:
                 length = self.doc_lengths[doc_id]
                 denominator = freq + K1 * (1 - B + B * length / self.avg_doc_length)
                 scores[doc_id] = scores.get(doc_id, 0.0) + idf * (freq * (K1 + 1) / denominator)
+        return scores
 
+    def search(self, text, language, k=TOP_K):
+        scores = self.accumulate(text, language)
         best = sorted(
             scores,
             key=lambda doc_id: (-scores[doc_id], self.pubkeys[doc_id]),
         )[:k]
         return [self.pubkeys[doc_id] for doc_id in best]
 
+    def scores_for(self, text, language, pubkeys):
+        """BM25 of these papers. A paper that shares no query term scores 0."""
+        scores = self.accumulate(text, language)
+        return {pubkey: scores.get(self.doc_id[pubkey], 0.0) for pubkey in pubkeys}
+
+    def fill(self, top, k=TOP_K):
+        """Complete a list that has fewer than k papers with unmatched papers, smaller
+        pubkey first, so that every claim has the 5 answers the official scorer needs.
+        Only the final top 5 is filled: a filled paper must not enter the fusion."""
+        top = list(top)
+        if len(top) >= k:
+            return top
+        chosen = set(top)
+        for pubkey in sorted(self.pubkeys):
+            if len(top) == k:
+                break
+            if pubkey not in chosen:
+                top.append(pubkey)
+        return top
+
 
 def evaluate(index, claims, k=TOP_K):
     rows = []
     for claim in claims:
         query_language = claim.get("query_language", claim["language"])
-        top = index.search(claim["text"], query_language, k)
-        row = {
-            "id": claim["id"],
-            "language": claim["language"],
-            "pubkey": claim["pubkey"],
-            "rank": rank_of(claim["pubkey"], top),
-            "top5": top[:TOP_K],
-        }
-        if k != TOP_K:
-            row["top"] = top
+        top = index.search(claim["text"], query_language, max(k, DEPTH))
+        row = ranking_row(claim, top, k)
+        if len(row["top5"]) < TOP_K:
+            row["top5"] = index.fill(row["top5"])
+            row["rank"] = rank_of(claim["pubkey"], row["top5"])
         rows.append(row)
-    return evaluate_rankings(rows), rows
+    return rows
 
 
-def save_results(totals, rows, name="A1", fields=None):
-    RANKINGS_DIR.mkdir(parents=True, exist_ok=True)
-    METRICS_DIR.mkdir(parents=True, exist_ok=True)
+def save_results(rows, name="A1", fields=None, split="dev"):
     summary = {
         "k1": K1,
         "b": B,
         "top_k": TOP_K,
-        "split": "dev",
         "fields": fields or ["title", "abstract"],
         "tokenization": {
             "pattern": WORD.pattern,
@@ -134,23 +149,17 @@ def save_results(totals, rows, name="A1", fields=None):
             "tie_break": "higher score, then smaller pubkey",
         },
         "stopwords": {language: sorted(words) for language, words in STOPWORDS.items()},
-        "by_language": totals["by_language"],
-        "mean": totals["mean"],
     }
-    with open(METRICS_DIR / f"{name}.json", "w", encoding="utf-8") as f:
-        json.dump(summary, f, ensure_ascii=False, indent=2)
-    with open(RANKINGS_DIR / f"{name}.jsonl", "w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return write_results(summary, rows, name, split)
 
 
-def run(articles, claims, name="A1", fields=None, k=TOP_K, save=True):
-    dev_claims = [claim for claim in claims if claim["split"] == "dev"]
+def run(articles, claims, name="A1", fields=None, k=TOP_K, save=True, split="dev"):
+    split_claims = [claim for claim in claims if claim["split"] == split]
     index = BM25(articles)
-    totals, rows = evaluate(index, dev_claims, k)
+    rows = evaluate(index, split_claims, k)
     if save:
-        save_results(totals, rows, name, fields)
-    return totals, rows
+        save_results(rows, name, fields, split)
+    return rows
 
 
 def main():

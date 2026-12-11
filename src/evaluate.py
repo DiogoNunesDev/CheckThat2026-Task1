@@ -1,11 +1,15 @@
 import json
 import math
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 K = 5
+DEPTH = 100
 LANGUAGES = ("en", "de", "fr")
-RANKINGS_PATH = ROOT / "results" / "rankings" / "A1.jsonl"
+METRICS_DIR = ROOT / "results" / "metrics"
+RANKINGS_DIR = ROOT / "results" / "rankings"
+RANKINGS_PATH = RANKINGS_DIR / "A1.jsonl"
 
 
 def rank_of(pubkey, top, k=K):
@@ -13,6 +17,51 @@ def rank_of(pubkey, top, k=K):
     if pubkey in top:
         return top.index(pubkey) + 1
     return None
+
+
+def ranking_row(claim, top, k=K):
+    """One line of a rankings file.
+
+    rank is the rank of the gold paper in the top 5, and rank_100 its rank in the first
+    100 papers of the list, or None. The full list is kept in "top" only when it is
+    longer than 5, for the stages that come after (fusion and reranking).
+    """
+    top = list(top)
+    row = {
+        "id": claim["id"],
+        "language": claim["language"],
+        "pubkey": claim["pubkey"],
+        "rank": rank_of(claim["pubkey"], top, K),
+        "rank_100": rank_of(claim["pubkey"], top, DEPTH),
+        "top5": top[:K],
+    }
+    if k > K:
+        row["top"] = top[:k]
+    return row
+
+
+OUTPUT_FOLDER = None  # set by main.py --limit, so a smoke test never overwrites results
+
+
+def result_paths(name, split="dev"):
+    """Dev results keep their old place; another split gets its own folder."""
+    folder = f"{OUTPUT_FOLDER}/{split}" if OUTPUT_FOLDER else ("" if split == "dev" else split)
+    return METRICS_DIR / folder / f"{name}.json", RANKINGS_DIR / folder / f"{name}.jsonl"
+
+
+def save_results(summary, rows, name, split="dev"):
+    totals = evaluate_rankings(rows)
+    summary = {**summary, "split": split, "by_language": totals["by_language"], "mean": totals["mean"]}
+    metrics_path, rankings_path = result_paths(name, split)
+    metrics_path.parent.mkdir(parents=True, exist_ok=True)
+    rankings_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(metrics_path, "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=2)
+    with open(rankings_path, "w", encoding="utf-8") as f:
+        for row in rows:
+            row = {key: value for key, value in row.items() if key != "top"}
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return totals
 
 
 def mrr_at(rank, k=K):
@@ -137,7 +186,13 @@ def read_jsonl(path):
 
 
 def main():
-    evaluate_rankings(read_jsonl(RANKINGS_PATH))
+    paths = [Path(path) for path in sys.argv[1:]] or [RANKINGS_PATH]
+    for path in paths:
+        totals = evaluate_rankings(read_jsonl(path))
+        scores = " ".join(
+            f"{language} {group['mrr']:.4f}" for language, group in totals["by_language"].items()
+        )
+        print(f"{path.stem}: MRR@5 mean {totals['mean']['mrr']:.4f} ({scores})")
 
 
 if __name__ == "__main__":

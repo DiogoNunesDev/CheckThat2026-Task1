@@ -2,7 +2,6 @@
   "k1": 1.5,
   "b": 0.75,
   "top_k": 5,
-  "split": "dev",
   "fields": [
     "title",
     "abstract"
@@ -13,7 +12,7 @@
     "min_length": 2,
     "query_terms": "unique",
     "article_stopwords": "en",
-    "claim_stopwords": "claim language",
+    "claim_stopwords": "query_language if set, otherwise the claim language",
     "tie_break": "higher score, then smaller pubkey"
   },
   "stopwords": {
@@ -193,29 +192,30 @@
       "été"
     ]
   },
+  "split": "dev",
   "by_language": {
     "en": {
       "n": 3905,
-      "mrr": 0.5124839948783606,
-      "recall": 0.5895006402048656,
-      "ndcg": 0.5318470981573676
+      "mrr": 0.5123943661971826,
+      "recall": 0.5900128040973112,
+      "ndcg": 0.5319074869709682
     },
     "de": {
       "n": 386,
-      "mrr": 0.15505181347150263,
+      "mrr": 0.15569948186528498,
       "recall": 0.19170984455958548,
-      "ndcg": 0.1642100991060313
+      "ndcg": 0.1647288897679434
     },
     "fr": {
       "n": 702,
-      "mrr": 0.2099477682811016,
+      "mrr": 0.20971035137701804,
       "recall": 0.27350427350427353,
-      "ndcg": 0.2257953890700977
+      "ndcg": 0.22560887944962554
     }
   },
   "mean": {
-    "mrr": 0.2924945255436549,
-    "recall": 0.3515715860895749,
-    "ndcg": 0.30728419544449886
+    "mrr": 0.29260139981316186,
+    "recall": 0.3517423073870567,
+    "ndcg": 0.30741508539617907
   }
 }

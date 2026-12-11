@@ -1,62 +1,57 @@
-import json
-from pathlib import Path
-
-from evaluate import evaluate_rankings, predictions, rank_of
-
-ROOT = Path(__file__).resolve().parents[1]
-RANKINGS_DIR = ROOT / "results" / "rankings"
-METRICS_DIR = ROOT / "results" / "metrics"
+from evaluate import DEPTH, predictions, ranking_row
+from evaluate import save_results as write_results
 
 RRF_K = 60
-DEPTH = 100
 TOP_K = 5
 
 
-def rrf(left, right):
+def rrf(lexical, semantic, depth=DEPTH):
+    """Reciprocal Rank Fusion of the first `depth` papers of each list.
+
+    With two lists, equal RRF scores are common, not rare: a paper first in BM25 only
+    and a paper first in the dense list only both score 1/61. Such ties go to the paper
+    the dense retriever, the stronger of the two lists, ranks higher, then to the one BM25
+    ranks higher, and only then to the smaller pubkey, which says nothing about relevance.
+    """
+    lexical, semantic = list(lexical)[:depth], list(semantic)[:depth]
     scores = {}
-    for ranking in (left, right):
-        for rank, pubkey in enumerate(ranking, start=1):
+    lexical_rank = {pubkey: rank for rank, pubkey in enumerate(lexical, start=1)}
+    semantic_rank = {pubkey: rank for rank, pubkey in enumerate(semantic, start=1)}
+    for ranks in (lexical_rank, semantic_rank):
+        for pubkey, rank in ranks.items():
             scores[pubkey] = scores.get(pubkey, 0.0) + 1 / (RRF_K + rank)
-    return sorted(scores, key=lambda pubkey: (-scores[pubkey], pubkey))
+    absent = depth + 1
+    return sorted(
+        scores,
+        key=lambda pubkey: (
+            -scores[pubkey],
+            semantic_rank.get(pubkey, absent),
+            lexical_rank.get(pubkey, absent),
+            pubkey,
+        ),
+    )
 
 
-def combine(lexical, semantic, name="C3", k=TOP_K, save=True):
+def combine(lexical, semantic, name="C3", k=TOP_K, save=True, split="dev", sources=("C1", "C2")):
     semantic_by_id = {row["id"]: row for row in semantic}
     rows = []
     for left in lexical:
         right = semantic_by_id[left["id"]]
-        top = rrf(predictions(left), predictions(right))[:k]
-        row = {
-            "id": left["id"],
-            "language": left["language"],
-            "pubkey": left["pubkey"],
-            "rank": rank_of(left["pubkey"], top),
-            "top5": top[:TOP_K],
-        }
-        if k != TOP_K:
-            row["top"] = top
-        rows.append(row)
+        top = rrf(predictions(left), predictions(right))[: max(k, DEPTH)]
+        rows.append(ranking_row(left, top, k))
     if save:
-        save_results(evaluate_rankings(rows), rows, name)
+        save_results(rows, name, split, sources)
     return rows
 
 
-def save_results(totals, rows, name):
-    RANKINGS_DIR.mkdir(parents=True, exist_ok=True)
-    METRICS_DIR.mkdir(parents=True, exist_ok=True)
+def save_results(rows, name, split="dev", sources=("C1", "C2")):
     summary = {
         "method": "rrf",
         "rrf_k": RRF_K,
         "depth": DEPTH,
+        "tie_break": "dense rank, then BM25 rank, then smaller pubkey",
         "top_k": TOP_K,
-        "split": "dev",
-        "lexical": "C1",
-        "semantic": "C2",
-        "by_language": totals["by_language"],
-        "mean": totals["mean"],
+        "lexical": sources[0],
+        "semantic": sources[1],
     }
-    with open(METRICS_DIR / f"{name}.json", "w", encoding="utf-8") as f:
-        json.dump(summary, f, ensure_ascii=False, indent=2)
-    with open(RANKINGS_DIR / f"{name}.jsonl", "w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return write_results(summary, rows, name, split)

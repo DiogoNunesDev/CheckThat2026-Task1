@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import torch
@@ -11,12 +12,25 @@ MODELS = {
     "fr": "Helsinki-NLP/opus-mt-fr-en",
 }
 BATCH_SIZE = 16
+MAX_LENGTH = 256
 
 
-def same_ids(saved, claims):
-    if len(saved) != len(claims):
-        return False
-    return all(left["id"] == right["id"] for left, right in zip(saved, claims))
+def load_cache():
+    """Translations by claim id. Each entry keeps the source text and the model, so a
+    translation is reused only for the same text and the same model."""
+    if CACHE.exists():
+        try:
+            saved = json.loads(CACHE.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {}  # a file cut short when the machine stopped: translate again
+        if isinstance(saved, dict):
+            return saved
+    return {}
+
+
+def is_cached(cache, claim, model_name):
+    entry = cache.get(claim["id"])
+    return entry is not None and entry["source"] == claim["text"] and entry["model"] == model_name
 
 
 def translate_texts(texts, model_name):
@@ -27,30 +41,37 @@ def translate_texts(texts, model_name):
     results = []
     for start in range(0, len(texts), BATCH_SIZE):
         batch = texts[start : start + BATCH_SIZE]
-        encoded = tokenizer(batch, return_tensors="pt", padding=True, truncation=True, max_length=256)
+        encoded = tokenizer(batch, return_tensors="pt", padding=True, truncation=True, max_length=MAX_LENGTH)
         encoded = {name: value.to(device) for name, value in encoded.items()}
         with torch.no_grad():
-            generated = model.generate(**encoded, max_length=256)
+            generated = model.generate(**encoded, max_length=MAX_LENGTH)
         results.extend(tokenizer.batch_decode(generated, skip_special_tokens=True))
     return results
 
 
 def translate(claims):
-    if CACHE.exists():
-        saved = json.loads(CACHE.read_text(encoding="utf-8"))
-        if same_ids(saved, claims):
-            return saved
-
+    """German and French claims in English. English claims are returned unchanged."""
+    cache = load_cache()
     translated = [dict(claim) for claim in claims]
+    changed = False
     for language, model_name in MODELS.items():
         indexes = [i for i, claim in enumerate(translated) if claim["language"] == language]
-        texts = translate_texts([translated[i]["text"] for i in indexes], model_name)
-        for i, text in zip(indexes, texts):
-            translated[i]["text"] = text
+        missing = [i for i in indexes if not is_cached(cache, translated[i], model_name)]
+        if missing:
+            texts = translate_texts([translated[i]["text"] for i in missing], model_name)
+            for i, text in zip(missing, texts):
+                cache[translated[i]["id"]] = {"source": translated[i]["text"], "model": model_name, "text": text}
+            changed = True
+        for i in indexes:
+            translated[i]["text"] = cache[translated[i]["id"]]["text"]
             translated[i]["query_language"] = "en"
 
-    CACHE.parent.mkdir(parents=True, exist_ok=True)
-    CACHE.write_text(json.dumps(translated, ensure_ascii=False), encoding="utf-8")
+    if changed:
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        # Written beside the cache and then renamed, so the cache is never half written.
+        temporary = CACHE.with_suffix(".tmp")
+        temporary.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        os.replace(temporary, CACHE)
     return translated
 
 
