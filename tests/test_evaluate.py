@@ -46,7 +46,7 @@ class TestEvaluation(unittest.TestCase):
         self.assertEqual(group["recall"], 0.5)
         self.assertEqual(group["ndcg"], 0.5)
 
-    def test_unweighted_mean_across_languages(self):
+    def test_macro_average(self):
         queries = [
             {"language": "en", "pubkey": 1, "top": [1, 2, 3, 4, 5]},
             {"language": "de", "pubkey": 8, "top": [1, 2, 3, 4, 5]},
@@ -60,7 +60,7 @@ class TestEvaluation(unittest.TestCase):
         self.assertAlmostEqual(result["mean"]["mrr"], (1.0 + 0.0 + 0.5) / 3)
         self.assertNotAlmostEqual(result["mean"]["mrr"], (1.0 + 0.0 + 0.0 + 0.5) / 4)
 
-    def test_mrr_matches_official_scorer(self):
+    def test_official_scorer(self):
         preds = [
             [10, 20, 30, 40, 50],
             [50, 40, 30, 20, 10],
@@ -85,7 +85,7 @@ class TestEvaluation(unittest.TestCase):
         )
         self.assertEqual(expected, (1 + 1 / 5 + 0) / 3)
 
-    def test_short_list_keeps_the_rank(self):
+    def test_short_list(self):
         query = {"language": "de", "pubkey": 3, "top": [1, 3]}
         self.assertEqual(score_ranking(3, query["top"])["mrr"], 0.5)
         self.assertEqual(
@@ -93,11 +93,11 @@ class TestEvaluation(unittest.TestCase):
             official_mrr([[1, 3, None, None, None]], [3]),
         )
 
-    def test_official_scorer_rejects_a_short_list(self):
+    def test_official_short_list(self):
         with self.assertRaises(ValueError):
             official_mrr([[1, 2, 3]], [1])
 
-    def test_rejects_empty_input_and_unknown_language(self):
+    def test_bad_input(self):
         with self.assertRaises(ValueError):
             evaluate_rankings([])
         with self.assertRaises(ValueError):

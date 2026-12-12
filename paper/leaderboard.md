@@ -1,6 +1,6 @@
-# Leaderboard oficial — CheckThat! 2026, tarefa 1
+# Leaderboard oficial do CheckThat! 2026, tarefa 1
 
-Fonte: <https://checkthat.gitlab.io/clef2026/task1/>, tabela "evaluation phase" (consultada a 6 dez. 2026). MRR@5 por idioma; a média ("Avg.") é a média simples de De, En e Fr (a página não o diz, mas é o que os números dão: Claim2Source, (0,7153 + 0,7819 + 0,7912)/3 = 0,7628).
+Fonte: <https://checkthat.gitlab.io/clef2026/task1/>, tabela "evaluation phase" (consultada a 6 dez. 2026). MRR@5 por idioma. A média ("Avg.") é a média simples de De, En e Fr (a página não o diz, mas é o que os números dão: Claim2Source, (0,7153 + 0,7819 + 0,7912)/3 = 0,7628).
 
 | # | Equipa | Média | De | En | Fr |
 |---:|---|---:|---:|---:|---:|
@@ -40,7 +40,7 @@ Fonte: <https://checkthat.gitlab.io/clef2026/task1/>, tabela "evaluation phase" 
 | 34 | SINAI-UGPLN | 0.4328 | 0.3734 | 0.4943 | 0.4306 |
 | 35 | CLaC@CT | 0.2401 | 0.1286 | 0.4535 | 0.1382 |
 | 36 | Group1 | 0.2346 | 0.0854 | 0.5348 | 0.0835 |
-| 37 | Sciclaim Seekers | −1 | −1 | 0.6439 | −1 |
+| 37 | Sciclaim Seekers | -1 | -1 | 0.6439 | -1 |
 
 Submissão tardia, antes da publicação das etiquetas do teste: AKSH, 0.5200 (De 0.4529, En 0.5724, Fr 0.5345).
 
@@ -48,13 +48,26 @@ As equipas submeteram durante a campanha, sem conhecer as etiquetas do teste. Os
 
 ## Onde ficariam os nossos sistemas
 
-MRR@5 no teste (`results/analysis/test/summary.md`) e a posição que teriam entre as 37 equipas. O sistema final é C5, escolhido no dev.
+MRR@5 no teste (`results/analysis/test/summary.md`) e a posição que teriam entre as 37 equipas. O sistema final é C5, escolhido no dev entre as configurações planeadas. C9 é uma variante feita depois dessa escolha, com os pesos fixados no dev, e é o melhor resultado medido no teste.
 
 | Sistema | Média | De | En | Fr | Posição |
 |---|---:|---:|---:|---:|---|
-| C5 — C3 + Qwen3-Reranker | 0.5766 | 0.5349 | 0.5921 | 0.6027 | 16.ª, entre BoPC (0.5940) e Cobalt (0.5746) |
-| C4-en — C3 + bge-reranker, consulta EN | 0.5460 | 0.5024 | 0.5575 | 0.5780 | 20.ª, entre Os reis da bola (0.5501) e NEXA (0.5435) |
-| C3 — RRF de BM25 e BGE-M3 | 0.5003 | 0.4388 | 0.5448 | 0.5173 | 26.ª, entre AIR-M3-G1 (0.5062) e DELL (0.5000) |
-| A1 — BM25 | 0.2869 | 0.1471 | 0.5086 | 0.2050 | 35.ª, entre SINAI-UGPLN (0.4328) e CLaC@CT (0.2401) |
+| C9 (soma ponderada de BM25, BGE-M3 e Qwen3) | 0.6048 | 0.5674 | 0.6203 | 0.6268 | 13.ª, entre varytrieval (0.6388) e FELLA (0.5961) |
+| C5 (C3 + Qwen3-Reranker) | 0.5766 | 0.5349 | 0.5921 | 0.6027 | 16.ª, entre BoPC (0.5940) e Cobalt (0.5746) |
+| C4-en (C3 + bge-reranker, consulta EN) | 0.5460 | 0.5024 | 0.5575 | 0.5780 | 20.ª, entre Os reis da bola (0.5501) e NEXA (0.5435) |
+| C3 (RRF de BM25 e BGE-M3) | 0.5003 | 0.4388 | 0.5448 | 0.5173 | 26.ª, entre AIR-M3-G1 (0.5062) e DELL (0.5000) |
+| A1 (BM25) | 0.2869 | 0.1471 | 0.5086 | 0.2050 | 35.ª, entre SINAI-UGPLN (0.4328) e CLaC@CT (0.2401) |
 
 C5-en tem 0.5787 no teste, mais 0,002 do que C5, mas não foi o sistema escolhido no dev (0.5871 contra 0.5932) e a diferença não é significativa.
+
+## Estimativas para sistemas sem teste
+
+C6, C7 e C8 só foram corridos no dev. Os valores abaixo não são medidos. São estimativas do MRR@5 no teste, feitas a partir do dev com C5 como âncora (`experiments/estimate_test.py`, `results/analysis/test/estimate.json`; o método está em `resultados.md`). Em cinco sistemas com teste conhecido, a estimativa ficou sempre abaixo do valor medido, com erros entre -0,0018 e -0,0210.
+
+| Sistema | Dev | Teste estimado [IC 95%] | Posição estimada | Intervalo de posições |
+|---|---:|---|---|---|
+| C6 (C3 + Qwen3-Reranker-4B) | 0.6585 | 0.6526 [0.6333; 0.6730] | 9.ª, entre AlexCheck (0.6597) e LeaderboardAddicts (0.6489) | 8.ª a 13.ª |
+| C8 (C7 + revista e autores) | 0.6127 | 0.6022 [0.5820; 0.6225] | 13.ª, entre varytrieval (0.6388) e FELLA (0.5961) | 13.ª a 16.ª |
+| C7 (C3 + Qwen3-Reranker, 1024 tokens) | 0.5978 | 0.5844 [0.5655; 0.6036] | 16.ª, entre BoPC (0.5940) e Cobalt (0.5746) | 13.ª a 18.ª |
+
+Para chegar ao 5.º lugar (RETRIX, 0.7108), seriam precisos mais 0,058 sobre a estimativa do C6.

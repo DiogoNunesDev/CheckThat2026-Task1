@@ -7,30 +7,23 @@ The template is markdown with two kinds of placeholder:
     {{table:NAME}}     a generated table (see TABLES at the end)
     {{KIND:A:B:...}}   one number (see value())
 
-The output is in European Portuguese, like the paper: decimal comma, a true minus sign and
-a space between thousands. The numbers come from results/analysis/<split>/analysis.json,
-results/metrics, the old metrics and rankings of commit COMMIT, and results/logs/run_all.log,
-so run it after run_all.ps1 has finished and both splits have been analysed.
+The numbers are written as in the paper: decimal comma, a true minus sign and a space
+between thousands. They come from results/analysis/<split>/analysis.json,
+results/analysis/test/estimate.json and results/metrics, so run it after both splits have
+been analysed and experiments/estimate_test.py has been run.
 """
 
 import argparse
 import json
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-from error_analysis import Clusters, load_claims  # noqa: E402
-
-COMMIT = "5fd9920"
 LANGS = ("en", "de", "fr")
 SPLITS = ("dev", "test")
 SPLIT_PT = {"dev": "dev", "test": "teste"}
-MINUS = "\u2212"
 
 NAMES = {
     "A1": "BM25, afirmação original",
@@ -69,6 +62,10 @@ NAMES = {
     "C4-en": "C3 + bge-reranker-v2-m3, consulta em inglês",
     "C5": "C3 + Qwen3-Reranker-0.6B, consulta bilingue",
     "C5-en": "C3 + Qwen3-Reranker-0.6B, consulta em inglês",
+    "C6": "C3 + Qwen3-Reranker-4B, consulta bilingue",
+    "C7": "C3 + Qwen3-Reranker-0.6B a 1024 tokens, consulta bilingue",
+    "C8": "C7 com a revista e os nomes dos autores antes do resumo",
+    "C9": "soma ponderada das pontuações de C1, C2 e C5 (pesos do dev)",
 }
 
 QUESTIONS = {
@@ -102,15 +99,21 @@ QUESTIONS = {
     ("B2t-bge", "C2"): "BGE-M3 com original + tradução: + autores",
     ("B3t-bge", "C2"): "BGE-M3 com original + tradução: + revista",
     ("B4t-bge", "C2"): "BGE-M3 com original + tradução: + autores + revista",
-    ("C3", "C1"): "fusão vs. a sua entrada BM25",
-    ("C3", "C2"): "fusão vs. a sua entrada densa",
+    ("C3", "C1"): "fusão vs. BM25 (C1)",
+    ("C3", "C2"): "fusão vs. BGE-M3 (C2)",
     ("C4", "C3"): "bge-reranker (consulta bilingue) vs. sem reordenação",
     ("C5", "C3"): "Qwen3 (consulta bilingue) vs. sem reordenação",
     ("C5", "C4"): "Qwen3 vs. bge-reranker, ambos com consulta bilingue",
     ("C4-en", "C4"): "bge-reranker: consulta em inglês vs. bilingue",
     ("C5-en", "C5"): "Qwen3: consulta em inglês vs. bilingue",
-    ("C4-en", "C3"): "bge-reranker (consulta em inglês) vs. sem reordenação (acrescentada depois dos resultados)",
-    ("C5", "C4-en"): "Qwen3 (bilingue) vs. bge-reranker (inglês) (acrescentada depois dos resultados)",
+    ("C4-en", "C3"): "bge-reranker (consulta em inglês) vs. sem reordenação",
+    ("C5", "C4-en"): "Qwen3 (bilingue) vs. bge-reranker (inglês)",
+    ("C7", "C5"): "Qwen3-0.6B: 1024 vs. 512 tokens",
+    ("C8", "C7"): "Qwen3-0.6B a 1024 tokens: + revista e autores antes do resumo",
+    ("C8", "C5"): "C8 vs. o sistema final",
+    ("C9", "C5"): "soma ponderada vs. o sistema final",
+    ("C6", "C5"): "Qwen3-Reranker-4B vs. 0.6B",
+    ("C6", "C9"): "Qwen3-Reranker-4B vs. soma ponderada",
 }
 
 DELTA_LABELS = {
@@ -125,31 +128,18 @@ DELTA_LABELS = {
 }
 
 CUES = {
-    "venue": "a afirmação nomeia a revista do artigo certo",
+    "venue": "a afirmação menciona a revista do artigo certo",
     "venue_with_mentions": "o mesmo, com as @menções mantidas como palavras",
-    "authors": "a afirmação nomeia um autor ou uma instituição do artigo certo",
+    "authors": "a afirmação menciona um autor ou uma instituição do artigo certo",
     "authors_with_mentions": "o mesmo, com as @menções mantidas como palavras",
 }
-
-RESTART_REASONS = {
-    "with the reviewed code (tie-break, checkpoints, B2t-B4t, test C4-en/C5-en)":
-        "com o código revisto (desempates, checkpoints, B2t–B4t, C4-en/C5-en no teste)",
-    "after fixing the GPU memory leak (models now leave the GPU when unloaded)":
-        "depois de corrigida a fuga de memória da GPU (os modelos passam a sair da GPU quando são descarregados)",
-    "with a GPU memory cap (the first stage was spilling into shared memory)":
-        "com um limite de memória na GPU (a primeira fase estava a transbordar para a memória partilhada)",
-}
-
-WEEKDAYS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
-MONTHS = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
-
 
 # ------------------------------------------------------- Portuguese number format
 
 def num(x, digits=4):
     if round(x, digits) == 0:
-        x = 0.0  # never "−0,0000"
-    return f"{x:.{digits}f}".replace("-", MINUS).replace(".", ",")
+        x = 0.0  # never "-0,0000"
+    return f"{x:.{digits}f}".replace(".", ",")
 
 
 def f4(x):
@@ -163,7 +153,7 @@ def f3(x):
 def signed(x, digits=4):
     if round(x, digits) == 0:
         return num(0.0, digits)  # a zero has no sign
-    return f"{x:+.{digits}f}".replace("-", MINUS).replace(".", ",")
+    return f"{x:+.{digits}f}".replace(".", ",")
 
 
 def integer(n):
@@ -175,17 +165,8 @@ def percent(part, total=1.0, digits=1):
     return f"{100 * part / total:.{digits}f}%".replace(".", ",")
 
 
-def dash(bucket):
-    """A bucket of ranks with an en dash, as in the prose: 2-5 becomes 2–5."""
-    return bucket.replace("-", "–")
-
-
 def pvalue(p):
     return f"{p:.4f}".replace(".", ",")
-
-
-def stamp(when):
-    return f"{WEEKDAYS[when.weekday()]} {when.day:02d} {MONTHS[when.month - 1]} {when:%H:%M:%S}"
 
 
 def read_json(path):
@@ -215,6 +196,16 @@ def mrr_of(split, name, language):
     return A[split]["systems"][name]["by_language"][language]["mrr"]
 
 
+def mean_metric(split, name, metric):
+    """Recall@5 or nDCG@5, as the unweighted mean of the languages."""
+    return float(np.mean([A[split]["systems"][name]["by_language"][language][metric] for language in LANGS]))
+
+
+# The test scores of C6-C8 estimated from dev, and the check of the method on the systems
+# that have a test score (experiments/estimate_test.py).
+ESTIMATE = read_json(ROOT / "results" / "analysis" / "test" / "estimate.json")
+
+
 # ------------------------------------------------------------------ leaderboard
 
 def leaderboard():
@@ -222,7 +213,7 @@ def leaderboard():
     for line in (ROOT / "paper" / "leaderboard.md").read_text(encoding="utf-8").splitlines():
         match = re.match(r"^\| (\d+) \| (.+?) \| (\S+) \| (\S+) \| (\S+) \| (\S+) \|$", line)
         if match:
-            number = lambda text: float(text.replace("−", "-"))  # noqa: E731
+            number = lambda text: float(text.replace("\u2212", "-"))  # noqa: E731
             rows.append({
                 "rank": int(match.group(1)), "team": match.group(2), "mean": number(match.group(3)),
                 "de": number(match.group(4)), "en": number(match.group(5)), "fr": number(match.group(6)),
@@ -246,85 +237,6 @@ def neighbours(score):
     return up, down
 
 
-# --------------------------------------------- before vs. after the audit (dev)
-
-def git(*args):
-    shown = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8")
-    return shown.stdout if shown.returncode == 0 else None
-
-
-def old_vs_new():
-    claims = load_claims("dev")
-    order = sorted(claims)
-    clusters = Clusters(claims, order)
-    rows = []
-    for name in ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "B1", "B1-bge", "B2", "B2-bge", "B3", "B3-bge",
-                 "B4", "B4-bge", "C1", "C2", "C3", "C4", "C5"]:
-        old_metrics = git("show", f"{COMMIT}:results/metrics/{name}.json")
-        old_ranking = git("show", f"{COMMIT}:results/rankings/{name}.jsonl")
-        if old_metrics is None or old_ranking is None:
-            continue
-        old_metrics = json.loads(old_metrics)
-        new_metrics = metrics("dev", name)
-        old_rank = {row["id"]: row["rank"] for row in map(json.loads, old_ranking.splitlines()) if row}
-        new_rank = {row["id"]: row["rank"] for row in map(json.loads, (ROOT / "results" / "rankings" / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()) if row}
-        rr = lambda ranks: np.array([1 / ranks[i] if ranks.get(i) else 0.0 for i in order])  # noqa: E731
-        before, after = rr(old_rank), rr(new_rank)
-        delta, p = clusters.permutation_test(after, before)
-        rows.append({
-            "name": name,
-            "before": old_metrics["mean"]["mrr"],
-            "after": new_metrics["mean"]["mrr"],
-            "by_language": {language: new_metrics["by_language"][language]["mrr"] - old_metrics["by_language"][language]["mrr"] for language in LANGS},
-            "better": int(np.sum(after > before)),
-            "worse": int(np.sum(after < before)),
-            "delta": delta,
-            "p": p,
-        })
-    return rows
-
-
-OLD_NEW = old_vs_new()
-
-
-# -------------------------------------------------------------------- run log
-
-def run_log():
-    from datetime import datetime
-
-    lines = (ROOT / "results" / "logs" / "run_all.log").read_text(encoding="utf-8", errors="replace").splitlines()
-    pattern = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (START|DONE|RESTART|ALL DONE)(.*)$")
-    events, reranks, current = [], {}, None
-    for line in lines:
-        match = pattern.match(line)
-        if match:
-            events.append((datetime.strptime(match.group(1), "%Y-%m-%d %H:%M:%S"), match.group(2), match.group(3).strip()))
-        header = re.match(r"^\[(dev|test)\] (\S+)$", line)
-        if header:
-            current = f"{header.group(1)} {header.group(2)}"
-        progress = re.match(r"^\s+(\d+)/(\d+) claims, ([\d.]+) min", line)
-        if progress and current:
-            reranks[current] = (int(progress.group(2)), float(progress.group(3)))
-    return events, reranks
-
-
-EVENTS, RERANKS = run_log()
-
-
-def duration(seconds):
-    seconds = int(round(seconds))
-    hours, rest = divmod(seconds, 3600)
-    minutes, seconds = divmod(rest, 60)
-    if hours:
-        return f"{hours} h {minutes:02d} min"
-    return f"{minutes} min {seconds:02d} s" if minutes else f"{seconds} s"
-
-
-def split_run(run):
-    split, name = run.split(" ", 1)
-    return f"{SPLIT_PT[split]} {name}"
-
-
 # ----------------------------------------------------------------------- tables
 
 def table_results(split):
@@ -340,9 +252,13 @@ def table_results(split):
 
 
 def table_dev_vs_test():
-    out = ["| ID | Sistema | Dev | Teste | Teste − dev |", "|---|---|---:|---:|---:|"]
+    out = ["| ID | Sistema | Dev | Teste | Teste - dev |", "|---|---|---:|---:|---:|"]
     for name in A["dev"]["systems"]:
-        dev, test = mean_of("dev", name), mean_of("test", name)
+        dev = mean_of("dev", name)
+        if name not in A["test"]["systems"]:  # C6-C8 were run on dev only
+            out.append(f"| {name} | {NAMES[name]} | {f4(dev)} | - | - |")
+            continue
+        test = mean_of("test", name)
         out.append(f"| {name} | {NAMES[name]} | {f4(dev)} | {f4(test)} | {signed(test - dev)} |")
     return "\n".join(out)
 
@@ -370,9 +286,9 @@ def table_significance(family):
     holm = lambda row: f"**{pvalue(row['p_holm'])}**" if row["p_holm"] < 0.05 else pvalue(row["p_holm"])  # noqa: E731
     for row in A["dev"]["significance"][family]:
         key = (row["system"], row["baseline"])
-        test = SIG[("test", family, *key)]
-        out.append(f"| {key[0]} vs. {key[1]} | {QUESTIONS[key]} | {signed(row['delta'])} | {pvalue(row['p'])} | {holm(row)} | "
-                   f"{signed(test['delta'])} | {pvalue(test['p'])} | {holm(test)} |")
+        test = SIG.get(("test", family, *key))  # absent when a system was run on dev only
+        test_cells = f"{signed(test['delta'])} | {pvalue(test['p'])} | {holm(test)}" if test else "- | - | -"
+        out.append(f"| {key[0]} vs. {key[1]} | {QUESTIONS[key]} | {signed(row['delta'])} | {pvalue(row['p'])} | {holm(row)} | {test_cells} |")
     return "\n".join(out)
 
 
@@ -396,11 +312,11 @@ def table_overlap(split):
         edges = "; ".join(num(edge, 2) for edge in info["edges"])
         sizes = "; ".join(integer(size) for size in info["sizes"])
         parts.append(f"**{language.upper()}** ({SPLIT_PT[split]}): limites dos quartis {edges}; sobreposição mediana {num(info['median_overlap'], 2)}; afirmações por quartil {sizes}.")
-        rows = ["| Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |", "|---|---:|---:|---:|---:|---:|"]
+        rows = ["| ID | Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |", "|---|---|---:|---:|---:|---:|---:|"]
         for name, values in overlap["mrr"].items():
             if language in values:
                 rho = overlap["spearman"][name][language]
-                rows.append(f"| {name} — {NAMES[name]} | " + " | ".join(f3(v) for v in values[language]) + f" | {'–' if rho is None else signed(rho, 3)} |")
+                rows.append(f"| {name} | {NAMES[name]} | " + " | ".join(f3(v) for v in values[language]) + f" | {'-' if rho is None else signed(rho, 3)} |")
         parts.append("\n".join(rows))
     return "\n\n".join(parts)
 
@@ -409,7 +325,7 @@ def table_complementarity(split):
     parts = []
     for pair, rows in A[split]["complementarity"].items():
         first, second = pair.split(" vs ")
-        out = [f"**{first} vs. {second}** ({SPLIT_PT[split]}): afirmações com o artigo certo no top 5 dos dois sistemas, de um só, ou de nenhum; o oráculo fica com o melhor dos dois em cada afirmação.", "",
+        out = [f"**{first} vs. {second}** ({SPLIT_PT[split]})", "",
                f"| Idioma | ambos | só {first} | só {second} | nenhum | MRR@5 {first} | MRR@5 {second} | MRR@5 do oráculo |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
         for language, row in rows.items():
             out.append(f"| {language} | {integer(row['both'])} | {integer(row[f'only_{first}'])} | {integer(row[f'only_{second}'])} | {integer(row['neither'])} | "
@@ -440,11 +356,11 @@ def table_cue_subsets(split):
     parts = []
     for cue, info in A[split]["metadata"]["subsets"].items():
         by = ", ".join(f"{language} {integer(count)}" for language, count in info["n_with_by_language"].items())
-        out = [f"**Pista `{cue}`** ({SPLIT_PT[split]}) — {CUES[cue]}: {integer(info['n_with'])} afirmações com a pista ({by}) e {integer(info['n_without'])} sem ela.", "",
-               "| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        out = [f"**Pista `{cue}`** ({SPLIT_PT[split]}): {CUES[cue]}. {integer(info['n_with'])} afirmações com a pista ({by}) e {integer(info['n_without'])} sem ela.", "",
+               "| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |", "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for name, values in info["mrr"].items():
             cells = " | ".join(f"{f4(values['by_language'][language]['with'])} | {f4(values['by_language'][language]['without'])}" for language in LANGS)
-            out.append(f"| {name} — {NAMES[name]} | {f4(values['with'])} | {f4(values['without'])} | {cells} |")
+            out.append(f"| {name} | {NAMES[name]} | {f4(values['with'])} | {f4(values['without'])} | {cells} |")
         parts.append("\n".join(out))
     return "\n\n".join(parts)
 
@@ -455,8 +371,8 @@ def table_truncation():
     fields = {"B1": "título + resumo", "B2": "título + resumo + autores", "B3": "título + resumo + revista", "B4": "título + resumo + autores + revista"}
     out = ["| Texto do artigo | Campos | Mediana de tokens | Artigos com mais de 512 tokens | Autores nunca lidos | Revista nunca lida |", "|---|---|---:|---:|---:|---:|"]
     for block, row in trunc.items():
-        authors = percent(row["authors_cut"]) if "authors_cut" in row else "–"
-        venue = percent(row["venue_cut"]) if "venue_cut" in row else "–"
+        authors = percent(row["authors_cut"]) if "authors_cut" in row else "-"
+        venue = percent(row["venue_cut"]) if "venue_cut" in row else "-"
         out.append(f"| {block} | {fields[block]} | {row['median_tokens']:.0f} | {percent(row['over_512'])} | {authors} | {venue} |")
     return "\n".join(out)
 
@@ -480,7 +396,7 @@ def table_recall_by_language(split):
 
 
 def table_failures():
-    out = ["| Split | Reranker | Artigo certo fora do top 5 | …porque está fora dos 100 candidatos de C3 | …embora esteja entre eles |", "|---|---|---:|---:|---:|"]
+    out = ["| Split | Reranker | Artigo certo fora do top 5 | Fora dos 100 candidatos de C3 | Entre os candidatos, abaixo do 5.º lugar |", "|---|---|---:|---:|---:|"]
     for split in SPLITS:
         for name, row in A[split]["reranking"]["failures"].items():
             out.append(f"| {SPLIT_PT[split]} | {name} | {integer(row['misses'])} | {integer(row['gold_not_in_candidates'])} | {integer(row['gold_in_candidates_ranked_below_5'])} |")
@@ -500,10 +416,10 @@ def table_transitions(split):
     parts = []
     for name, info in A[split]["reranking"]["transitions"].items():
         buckets = list(info["matrix"])
-        out = [f"**C3 → {name}** ({SPLIT_PT[split]}). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.", "",
-               "| Posição em C3 | " + " | ".join(dash(b) for b in buckets) + " |", "|---|" + "---:|" * len(buckets)]
+        out = [f"**De C3 para {name}** ({SPLIT_PT[split]})", "",
+               "| Posição em C3 | " + " | ".join(buckets) + " |", "|---|" + "---:|" * len(buckets)]
         for before, row in info["matrix"].items():
-            out.append(f"| {dash(before)} | " + " | ".join(integer(row[after]) for after in buckets) + " |")
+            out.append(f"| {before} | " + " | ".join(integer(row[after]) for after in buckets) + " |")
         parts.append("\n".join(out))
     return "\n\n".join(parts)
 
@@ -520,7 +436,7 @@ def table_query_language():
 
 
 def table_reranker_gain():
-    out = ["| Split | Idioma | C3 | C4 − C3 | C4-en − C3 | C5 − C3 | C5-en − C3 |", "|---|---|---:|---:|---:|---:|---:|"]
+    out = ["| Split | Idioma | C3 | C4 - C3 | C4-en - C3 | C5 - C3 | C5-en - C3 |", "|---|---|---:|---:|---:|---:|---:|"]
     for split in SPLITS:
         for language in LANGS + ("mean",):
             get = (lambda name: mean_of(split, name)) if language == "mean" else (lambda name: mrr_of(split, name, language))  # noqa: E731,B023
@@ -532,63 +448,35 @@ def table_reranker_gain():
 
 def table_leaderboard():
     out = ["| Sistema | Média | Posição pela média | De (posição) | En (posição) | Fr (posição) | Equipa logo acima | Equipa logo abaixo |", "|---|---:|---:|---|---|---|---|---|"]
-    for name in ("C5", "C5-en", "C4-en", "C3", "C2", "C1", "C4", "A1"):
+    for name in ("C9", "C5", "C5-en", "C4-en", "C3", "C2", "C1", "C4", "A1"):
         mean = mean_of("test", name)
         up, down = neighbours(mean)
         lang = lambda language: f"{f4(mrr_of('test', name, language))} ({board_rank(mrr_of('test', name, language), language)}.ª)"  # noqa: E731,B023
-        team = lambda row: f"{row['team']} ({f4(row['mean'])})" if row else "–"  # noqa: E731
+        team = lambda row: f"{row['team']} ({f4(row['mean'])})" if row else "-"  # noqa: E731
         out.append(f"| {name} | {f4(mean)} | {board_rank(mean, 'mean')}.ª | {lang('de')} | {lang('en')} | {lang('fr')} | {team(up)} | {team(down)} |")
     return "\n".join(out)
 
 
-def table_old_new():
-    out = ["| ID | Antes (commit 5fd9920) | Depois | Δ média | Δ EN | Δ DE | Δ FR | Afirmações melhores | Afirmações piores | p (permutação emparelhada) |",
-           "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    for row in OLD_NEW:
-        out.append(f"| {row['name']} | {f4(row['before'])} | {f4(row['after'])} | {signed(row['after'] - row['before'])} | "
-                   + " | ".join(signed(row["by_language"][language]) for language in LANGS)
-                   + f" | {integer(row['better'])} | {integer(row['worse'])} | {pvalue(row['p'])} |")
+def table_estimate():
+    out = ["| ID | Sistema | Dev | **Teste estimado** | IC 95% | EN | DE | FR | Posição estimada (intervalo) |",
+           "|---|---|---:|---:|---|---:|---:|---:|---|"]
+    for name, row in ESTIMATE["systems"].items():
+        est, place = row["estimate"], row["place"]
+        out.append(f"| {name} | {NAMES[name]} | {f4(row['dev']['macro'])} | **{f4(est['macro']['mean'])}** | "
+                   f"[{f3(est['macro']['low'])}; {f3(est['macro']['high'])}] | "
+                   + " | ".join(f4(est[language]["mean"]) for language in LANGS)
+                   + f" | {place['point']}.ª ({place['best']}.ª a {place['worst']}.ª) |")
     return "\n".join(out)
 
 
-def table_timeline():
-    out = ["| Etapa | Início | Fim | Duração |", "|---|---|---|---:|"]
-    starts = {}
-    for when, kind, what in EVENTS:
-        if kind == "START":
-            starts[what] = when
-        elif kind == "DONE":
-            key = re.sub(r" \(exit \d+\)$", "", what)
-            if key in starts:
-                begin = starts.pop(key)
-                out.append(f"| `{key}` | {stamp(begin)} | {stamp(when)} | {duration((when - begin).total_seconds())} |")
-    return "\n".join(out)
-
-
-def table_restarts():
-    out = ["| Quando | Porquê |", "|---|---|"]
-    for when, kind, what in EVENTS:
-        if kind == "RESTART":
-            out.append(f"| {stamp(when)} | {RESTART_REASONS.get(what, what)} |")
-    return "\n".join(out)
-
-
-def table_throughput():
-    out = ["| Execução | Afirmações reordenadas | Pares (afirmações × 100) | Minutos | Pares por segundo |", "|---|---:|---:|---:|---:|"]
-    for run in ("dev C5", "test C5", "dev C4", "test C4", "dev C4-en", "test C4-en", "dev C5-en", "test C5-en"):
-        claims, minutes = RERANKS[run]
-        out.append(f"| {split_run(run)} | {integer(claims)} | {integer(claims * 100)} | {num(minutes, 1)} | {num(claims * 100 / (minutes * 60), 1)} |")
-    return "\n".join(out)
-
-
-def table_tests():
-    out = ["| Ficheiro | Testes |", "|---|---|"]
-    total = 0
-    for path in sorted((ROOT / "tests").glob("test_*.py")):
-        names = re.findall(r"^\s+def (test_\w+)\(", path.read_text(encoding="utf-8"), re.M)
-        total += len(names)
-        out.append(f"| `{path.relative_to(ROOT).as_posix()}` | " + ", ".join(f"`{n}`" for n in names) + " |")
-    out.append(f"| **total** | **{total}** |")
+def table_estimate_checks():
+    out = ["| ID | Dev | Estimativa [IC 95%] | Teste medido | Erro da estimativa | Erro do dev, sem correção | Erro do desvio por idioma | Medido dentro do IC |",
+           "|---|---:|---|---:|---:|---:|---:|---|"]
+    for name, row in ESTIMATE["checks"].items():
+        est, actual = row["estimate"]["macro"], row["actual"]["macro"]
+        inside = "sim" if est["low"] <= actual <= est["high"] else "não"
+        out.append(f"| {name} | {f4(row['dev']['macro'])} | {f4(est['mean'])} [{f3(est['low'])}; {f3(est['high'])}] | {f4(actual)} | "
+                   f"{signed(row['error']['transfer'])} | {signed(row['error']['dev'])} | {signed(row['error']['offset'])} | {inside} |")
     return "\n".join(out)
 
 
@@ -614,6 +502,9 @@ TABLES = {
     "sig_PI2_at": lambda: table_significance("PI2 @"),
     "sig_PI2_MT": lambda: table_significance("PI2 MT"),
     "sig_PI3": lambda: table_significance("PI3"),
+    "sig_Variantes": lambda: table_significance("Variantes"),
+    "estimate": table_estimate,
+    "estimate_checks": table_estimate_checks,
     "metadata_deltas": table_metadata_deltas,
     "overlap_dev": lambda: table_overlap("dev"),
     "overlap_test": lambda: table_overlap("test"),
@@ -634,11 +525,6 @@ TABLES = {
     "query_language": table_query_language,
     "reranker_gain": table_reranker_gain,
     "leaderboard": table_leaderboard,
-    "old_new": table_old_new,
-    "timeline": table_timeline,
-    "restarts": table_restarts,
-    "throughput": table_throughput,
-    "tests": table_tests,
 }
 
 
@@ -662,18 +548,23 @@ def value(kind, args):
         return f3(A[a[0]]["reranking"]["recall_at"][a[1]]["macro"][a[2]])
     if kind == "rank":  # rank:system  rank on the test leaderboard, by the mean
         return str(board_rank(mean_of("test", a[0]), "mean"))
+    if kind in ("r5", "nd5"):  # r5:split:system, nd5:split:system  Recall@5, nDCG@5 (mean of the languages)
+        return f4(mean_metric(a[0], a[1], "recall" if kind == "r5" else "ndcg"))
+    if kind == "w":  # w:channel  a C9 weight chosen on dev (bm25, bge-m3, qwen)
+        return num(metrics("dev", "C9")["weights"][a[0]], 1)
+    if kind == "est":  # est:system:mean|ci|point|best|worst|en|de|fr  estimated test score of C6-C8
+        row = ESTIMATE["systems"][a[0]]
+        if a[1] == "mean":
+            return f4(row["estimate"]["macro"]["mean"])
+        if a[1] == "ci":
+            return f"[{f3(row['estimate']['macro']['low'])}; {f3(row['estimate']['macro']['high'])}]"
+        if a[1] in LANGS:
+            return f4(row["estimate"][a[1]]["mean"])
+        return str(row["place"][a[1]])
+    if kind == "esterr":  # esterr:system:transfer|dev|offset  error of an estimate on a system with a test score
+        return signed(ESTIMATE["checks"][a[0]]["error"][a[1]])
     if kind == "n":  # n:split:language
         return integer(metrics(a[0], "A1")["by_language"][a[1]]["n"])
-    if kind == "old":  # old:system:before|after|better|worse|p|delta
-        row = next(row for row in OLD_NEW if row["name"] == a[0])
-        field = a[1]
-        if field in ("before", "after"):
-            return f4(row[field])
-        if field == "delta":
-            return signed(row["after"] - row["before"])
-        if field == "p":
-            return pvalue(row["p"])
-        return integer(row[field])
     if kind == "q":  # q:split:system:language:quartile (1-4)
         return f3(A[a[0]]["overlap"]["mrr"][a[1]][a[2]][int(a[3]) - 1])
     if kind == "rho":  # rho:split:system:language
@@ -692,18 +583,6 @@ def value(kind, args):
         return f4(A[a[0]]["complementarity"][a[1].replace("-", " vs ")][a[2]][a[3]])
     if kind == "sub":  # sub:split:cue:system:with|without
         return f4(A[a[0]]["metadata"]["subsets"][a[1]]["mrr"][a[2]][a[3]])
-    if kind == "runtime":  # runtime:all  from the first start after the last restart to ALL DONE
-        restart = max(when for when, event, _ in EVENTS if event == "RESTART")
-        begin = min(when for when, event, _ in EVENTS if event == "START" and when >= restart)
-        end = next(when for when, event, _ in EVENTS if event == "ALL DONE")
-        return duration((end - begin).total_seconds())
-    if kind == "gitstat":  # gitstat:files|insertions|deletions  of the files that existed at COMMIT
-        text = git("diff", "--shortstat", "--diff-filter=M", COMMIT, "--", "src", "tests", "paper", "experiments", "README.md", "requirements.txt", ".gitignore") or ""
-        numbers = {key: int(n) for n, key in re.findall(r"(\d+) (file|insertion|deletion)", text)}
-        return integer(numbers.get({"files": "file", "insertions": "insertion", "deletions": "deletion"}[a[0]], 0))
-    if kind == "numstat":  # numstat:path  lines added to one file since COMMIT
-        text = git("diff", "--numstat", COMMIT, "--", a[0]) or "0"
-        return integer(int(text.split()[0]))
     raise KeyError(f"{kind}:{args}")
 
 

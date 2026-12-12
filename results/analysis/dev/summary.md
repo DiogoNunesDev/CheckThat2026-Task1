@@ -1,4 +1,4 @@
-# Análise de erros — split dev
+# Análise de erros (dev)
 
 ## Resultados com intervalos de confiança (bootstrap por artigo, 95%)
 
@@ -40,6 +40,10 @@
 | C4-en | C3 + bge-reranker (consulta EN) | 0.5597 | 0.4696 | 0.5936 | **0.5410** | [0.516, 0.569] | 0.6320 | 0.5638 |
 | C5 | C3 + Qwen3-Reranker | 0.6165 | 0.5051 | 0.6579 | **0.5932** | [0.567, 0.621] | 0.6962 | 0.6191 |
 | C5-en | C3 + Qwen3-Reranker (consulta EN) | 0.6165 | 0.5081 | 0.6367 | **0.5871** | [0.561, 0.615] | 0.6871 | 0.6123 |
+| C6 | C3 + Qwen3-Reranker-4B | 0.6692 | 0.5922 | 0.7140 | **0.6585** | [0.635, 0.684] | 0.7445 | 0.6801 |
+| C7 | C3 + Qwen3-Reranker, 1024 tokens | 0.6248 | 0.5088 | 0.6597 | **0.5978** | [0.573, 0.625] | 0.7035 | 0.6244 |
+| C8 | C7 + revista e autores | 0.6445 | 0.5260 | 0.6676 | **0.6127** | [0.587, 0.637] | 0.7077 | 0.6366 |
+| C9 | soma ponderada de C1, C2 e Qwen3 | 0.6441 | 0.5232 | 0.6787 | **0.6153** | [0.591, 0.640] | 0.7069 | 0.6384 |
 
 ## Testes de significância (permutação emparelhada por artigo; Holm por bloco)
 
@@ -107,7 +111,18 @@
 | C4-en | C3 | +0.0360 | 0.0001 | 0.0009 * |
 | C5 | C4-en | +0.0522 | 0.0001 | 0.0009 * |
 
-## PI1 — MRR@5 por quartil de sobreposição lexical (dentro de cada língua)
+### Variantes
+
+| Sistema | vs | Δ MRR@5 | p | p (Holm) |
+|---|---|---:|---:|---:|
+| C7 | C5 | +0.0046 | 0.1811 | 0.1811 |
+| C8 | C7 | +0.0149 | 0.0022 | 0.0044 * |
+| C8 | C5 | +0.0195 | 0.0012 | 0.0036 * |
+| C9 | C5 | +0.0222 | 0.0001 | 0.0006 * |
+| C6 | C5 | +0.0653 | 0.0001 | 0.0006 * |
+| C6 | C9 | +0.0431 | 0.0001 | 0.0006 * |
+
+## PI1: MRR@5 por quartil de sobreposição lexical (dentro de cada língua)
 
 ### EN (limites 0.15, 0.29, 0.50; mediana 0.29)
 
@@ -168,7 +183,7 @@
 | de | 177 | 20 | 59 | 130 | 0.4053 | 0.5051 | 0.5605 |
 | fr | 431 | 27 | 102 | 142 | 0.5581 | 0.6579 | 0.7123 |
 
-## PI2 — Pistas de revista e de autores nas afirmações
+## PI2: pistas de revista e de autores nas afirmações
 
 | Língua | n | revista | revista (@ mantidas) | autores/instituição | autores (@ mantidas) |
 |---|---:|---:|---:|---:|---:|
@@ -240,14 +255,14 @@ MRR@5 com e sem a pista. As colunas "todas" juntam as línguas e refletem sobret
 
 | Representação | mediana de tokens | > 512 tokens | autores cortados | revista nunca lida |
 |---|---:|---:|---:|---:|
-| B1 | 334 | 19.8% | – | – |
-| B2 | 589 | 58.4% | 20.0% | – |
-| B3 | 340 | 20.6% | – | – |
-| B4 | 595 | 59.1% | – | 58.5% |
+| B1 | 334 | 19.8% | - | - |
+| B2 | 589 | 58.4% | 20.0% | - |
+| B3 | 340 | 20.6% | - | - |
+| B4 | 595 | 59.1% | - | 58.5% |
 
-## PI3 — Recall@k (média das línguas)
+## PI3: Recall@k (média das línguas)
 
-C1–C3 são a primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, por isso o seu Recall@100 é o de C3.
+C1-C3 são a primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, e o seu Recall@100 é o de C3.
 
 | Sistema | @1 | @2 | @3 | @5 | @10 | @20 | @30 | @50 | @100 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -259,7 +274,7 @@ C1–C3 são a primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, por
 | C5 | 0.526 | 0.616 | 0.653 | 0.696 | 0.737 | 0.782 | 0.796 | 0.810 | 0.822 |
 | C5-en | 0.521 | 0.609 | 0.652 | 0.687 | 0.735 | 0.779 | 0.795 | 0.809 | 0.822 |
 
-### Transições C3 → C4 (posição do artigo certo)
+### Transições de C3 para C4 (posição do artigo certo)
 
 Linhas: posição em C3; colunas: posição depois da reordenação.
 
@@ -281,7 +296,7 @@ Efeito no RR de cada afirmação, C4 contra C3:
 
 Falhas de C4 (certo fora do top 5): 1897; fora dos 100 candidatos: 830; nos candidatos mas abaixo da 5.ª posição: 1067.
 
-### Transições C3 → C4-en (posição do artigo certo)
+### Transições de C3 para C4-en (posição do artigo certo)
 
 Linhas: posição em C3; colunas: posição depois da reordenação.
 
@@ -303,7 +318,7 @@ Efeito no RR de cada afirmação, C4-en contra C3:
 
 Falhas de C4-en (certo fora do top 5): 1748; fora dos 100 candidatos: 830; nos candidatos mas abaixo da 5.ª posição: 918.
 
-### Transições C3 → C5 (posição do artigo certo)
+### Transições de C3 para C5 (posição do artigo certo)
 
 Linhas: posição em C3; colunas: posição depois da reordenação.
 
@@ -325,7 +340,7 @@ Efeito no RR de cada afirmação, C5 contra C3:
 
 Falhas de C5 (certo fora do top 5): 1421; fora dos 100 candidatos: 830; nos candidatos mas abaixo da 5.ª posição: 591.
 
-### Transições C3 → C5-en (posição do artigo certo)
+### Transições de C3 para C5-en (posição do artigo certo)
 
 Linhas: posição em C3; colunas: posição depois da reordenação.
 

@@ -1,4 +1,4 @@
-# Análise de erros — split test
+# Análise de erros (test)
 
 ## Resultados com intervalos de confiança (bootstrap por artigo, 95%)
 
@@ -40,6 +40,7 @@
 | C4-en | C3 + bge-reranker (consulta EN) | 0.5575 | 0.5024 | 0.5780 | **0.5460** | [0.526, 0.568] | 0.6443 | 0.5706 |
 | C5 | C3 + Qwen3-Reranker | 0.5921 | 0.5349 | 0.6027 | **0.5766** | [0.557, 0.597] | 0.6870 | 0.6042 |
 | C5-en | C3 + Qwen3-Reranker (consulta EN) | 0.5921 | 0.5411 | 0.6030 | **0.5787** | [0.559, 0.599] | 0.6846 | 0.6053 |
+| C9 | soma ponderada de C1, C2 e Qwen3 | 0.6203 | 0.5674 | 0.6268 | **0.6048** | [0.586, 0.625] | 0.7013 | 0.6290 |
 
 ## Testes de significância (permutação emparelhada por artigo; Holm por bloco)
 
@@ -107,7 +108,13 @@
 | C4-en | C3 | +0.0457 | 0.0001 | 0.0009 * |
 | C5 | C4-en | +0.0306 | 0.0001 | 0.0009 * |
 
-## PI1 — MRR@5 por quartil de sobreposição lexical (dentro de cada língua)
+### Variantes
+
+| Sistema | vs | Δ MRR@5 | p | p (Holm) |
+|---|---|---:|---:|---:|
+| C9 | C5 | +0.0283 | 0.0001 | 0.0001 * |
+
+## PI1: MRR@5 por quartil de sobreposição lexical (dentro de cada língua)
 
 ### EN (limites 0.17, 0.32, 0.52; mediana 0.32)
 
@@ -168,7 +175,7 @@
 | de | 436 | 42 | 141 | 257 | 0.4388 | 0.5349 | 0.6008 |
 | fr | 702 | 44 | 156 | 318 | 0.5173 | 0.6027 | 0.6530 |
 
-## PI2 — Pistas de revista e de autores nas afirmações
+## PI2: pistas de revista e de autores nas afirmações
 
 | Língua | n | revista | revista (@ mantidas) | autores/instituição | autores (@ mantidas) |
 |---|---:|---:|---:|---:|---:|
@@ -240,14 +247,14 @@ MRR@5 com e sem a pista. As colunas "todas" juntam as línguas e refletem sobret
 
 | Representação | mediana de tokens | > 512 tokens | autores cortados | revista nunca lida |
 |---|---:|---:|---:|---:|
-| B1 | 334 | 19.8% | – | – |
-| B2 | 589 | 58.4% | 20.0% | – |
-| B3 | 340 | 20.6% | – | – |
-| B4 | 595 | 59.1% | – | 58.5% |
+| B1 | 334 | 19.8% | - | - |
+| B2 | 589 | 58.4% | 20.0% | - |
+| B3 | 340 | 20.6% | - | - |
+| B4 | 595 | 59.1% | - | 58.5% |
 
-## PI3 — Recall@k (média das línguas)
+## PI3: Recall@k (média das línguas)
 
-C1–C3 são a primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, por isso o seu Recall@100 é o de C3.
+C1-C3 são a primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, e o seu Recall@100 é o de C3.
 
 | Sistema | @1 | @2 | @3 | @5 | @10 | @20 | @30 | @50 | @100 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -259,7 +266,7 @@ C1–C3 são a primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, por
 | C5 | 0.507 | 0.595 | 0.638 | 0.687 | 0.736 | 0.779 | 0.801 | 0.820 | 0.832 |
 | C5-en | 0.511 | 0.597 | 0.643 | 0.685 | 0.735 | 0.784 | 0.801 | 0.820 | 0.832 |
 
-### Transições C3 → C4 (posição do artigo certo)
+### Transições de C3 para C4 (posição do artigo certo)
 
 Linhas: posição em C3; colunas: posição depois da reordenação.
 
@@ -281,7 +288,7 @@ Efeito no RR de cada afirmação, C4 contra C3:
 
 Falhas de C4 (certo fora do top 5): 3107; fora dos 100 candidatos: 1349; nos candidatos mas abaixo da 5.ª posição: 1758.
 
-### Transições C3 → C4-en (posição do artigo certo)
+### Transições de C3 para C4-en (posição do artigo certo)
 
 Linhas: posição em C3; colunas: posição depois da reordenação.
 
@@ -303,7 +310,7 @@ Efeito no RR de cada afirmação, C4-en contra C3:
 
 Falhas de C4-en (certo fora do top 5): 2817; fora dos 100 candidatos: 1349; nos candidatos mas abaixo da 5.ª posição: 1468.
 
-### Transições C3 → C5 (posição do artigo certo)
+### Transições de C3 para C5 (posição do artigo certo)
 
 Linhas: posição em C3; colunas: posição depois da reordenação.
 
@@ -325,7 +332,7 @@ Efeito no RR de cada afirmação, C5 contra C3:
 
 Falhas de C5 (certo fora do top 5): 2489; fora dos 100 candidatos: 1349; nos candidatos mas abaixo da 5.ª posição: 1140.
 
-### Transições C3 → C5-en (posição do artigo certo)
+### Transições de C3 para C5-en (posição do artigo certo)
 
 Linhas: posição em C3; colunas: posição depois da reordenação.
 

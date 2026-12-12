@@ -24,7 +24,7 @@ def expected_score(index, term, pubkey):
 
 
 class TestBM25(unittest.TestCase):
-    def test_tokenize_lowercases_and_drops_stopwords_and_single_letters(self):
+    def test_tokenize(self):
         self.assertEqual(tokenize("The Masks of a COVID-19 test", "en"), ["masks", "covid", "19", "test"])
         self.assertEqual(tokenize("Die Masken und der Test", "de"), ["masken", "test"])
 
@@ -35,18 +35,18 @@ class TestBM25(unittest.TestCase):
         self.assertEqual(index.doc_lengths[index.pubkeys.index(2)], 4)
         self.assertEqual(index.doc_lengths[index.pubkeys.index(3)], 8)
 
-    def test_shorter_paper_wins_at_equal_frequency(self):
+    def test_shorter_paper_wins(self):
         index = BM25(articles())
         # Both papers contain "masks" twice; paper 2 is shorter, so it scores higher.
         self.assertGreater(expected_score(index, "masks", 2), expected_score(index, "masks", 3))
         self.assertEqual(index.search("masks", "en", k=2), [2, 3])
 
-    def test_query_terms_add_up(self):
+    def test_query_terms_sum(self):
         index = BM25(articles())
         # "transmission" only matches paper 3, which then beats paper 2 on "masks transmission".
         self.assertEqual(index.search("masks transmission", "en", k=3), [3, 2])
 
-    def test_scores_for_matches_the_ranking_and_is_zero_without_overlap(self):
+    def test_scores_for(self):
         index = BM25(articles())
         scores = index.scores_for("vaccine", "en", [1, 2, 3])
         self.assertGreater(scores[1], 0)
@@ -56,7 +56,7 @@ class TestBM25(unittest.TestCase):
         both = index.scores_for("masks transmission", "en", [2, 3])
         self.assertGreater(both[3], both[2])
 
-    def test_fill_completes_short_lists_with_unmatched_papers(self):
+    def test_fill_short_lists(self):
         index = BM25(articles())
         top = index.search("vaccine", "en", k=5)
         self.assertEqual(top, [1])

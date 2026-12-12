@@ -1,13 +1,8 @@
-# CheckThat! 2026, tarefa 1 — resultados, comparações e alterações
+# CheckThat! 2026, tarefa 1: resultados e comparações
 
-Este ficheiro regista tudo o que o projeto produziu até 7 de dezembro de 2026:
-- os resultados finais no dev e no teste, e todos os testes de significância
-- a análise de erros de cada pergunta de investigação
-- a posição que os sistemas teriam no leaderboard oficial
-- quanto as correções da auditoria mudaram os resultados
-- todas as alterações feitas ao repositório desde o commit `5fd9920` (29 de novembro)
+Resultados de todas as experiências, no dev e no teste. Para os números principais chega a secção 1, e o resto do ficheiro tem os pormenores, os testes de significância e as tabelas completas.
 
-O ficheiro é gerado por `experiments/build_results_md.py` a partir de `experiments/RESULTS.template.md`, que tem o texto. As tabelas e a maior parte dos números do texto vêm de `results/analysis/<split>/analysis.json`, `results/metrics/`, `results/logs/run_all.log` e do commit `5fd9920`; nenhum número das tabelas foi escrito à mão. Depois de uma nova corrida, `python experiments/build_results_md.py` volta a escrevê-lo. O ficheiro não cita nenhuma afirmação nem nenhum resumo, porque o dataset não pode ser partilhado.
+O RESULTS.md não se edita à mão. O `experiments/build_results_md.py` pega no texto de `experiments/RESULTS.template.md` e preenche as tabelas e os números a partir de `results/analysis/<split>/analysis.json`, `results/analysis/test/estimate.json` e `results/metrics/`. Quando um resultado muda, basta voltar a correr o script. Nada aqui cita afirmações ou resumos, porque o dataset não pode ser partilhado.
 
 ## Índice
 
@@ -20,13 +15,9 @@ O ficheiro é gerado por `experiments/build_results_md.py` a partir de `experime
 7. PI2: metadados e @menções
 8. PI3: fusão e reordenação
 9. Posição no leaderboard
-10. Efeito das correções da auditoria (antes vs. depois)
-11. Alterações ao repositório
-12. A corrida completa
-13. Figuras
-14. Ressalvas e limitações
-15. O que falta
-16. Variantes seguintes (dezembro de 2026)
+10. Variantes C6-C9
+11. Figuras
+12. Ressalvas e limitações
 
 Apêndices:
 - A: intervalos de confiança por idioma
@@ -39,22 +30,19 @@ Apêndices:
 
 ## 1. Resultados principais
 
-- **Sistema final: C5.** O BM25 pesquisa com a afirmação traduzida para inglês, e o BGE-M3 com a afirmação original seguida da tradução. O RRF funde os 100 primeiros de cada um, e o Qwen3-Reranker-0.6B reordena esses 100 candidatos. O C5 foi escolhido no dev, onde tem **0,5932**, o melhor resultado de C1–C5. As variantes C6–C9, corridas depois, estão na secção 16. O C6 é mais alto no dev, mas esse modelo não foi corrido no teste.
-- **Teste: 0,5766** de MRR@5 oficial, com intervalo de confiança a 95% [0,557; 0,597]: EN 0,5921, DE 0,5349, FR 0,6027.
-  - Ficaria na **16.ª posição entre 37** equipas, entre BoPC e Cobalt. A comparação é só indicativa, porque avaliámos depois de publicadas as etiquetas do teste e nunca submetemos.
-- **O que explica o resultado** (teste, média oficial; todas as diferenças abaixo são significativas depois da correção de Holm, exceto quando se indica o p):
-  - A recuperação densa multilingue é melhor do que o BM25 sobre as afirmações originais (BGE-M3: +0,1720). Traduzir as afirmações recupera a maior parte do que o BM25 perde em alemão e francês (+0,1570).
-  - Fundir o BM25 e o BGE-M3 é melhor do que cada um deles: +0,0564 sobre o BM25 e +0,0315 sobre o BGE-M3.
-  - Reordenar com o Qwen3 acrescenta +0,0763 à fusão.
-  - Com a consulta bilingue, o bge-reranker-v2-m3 é *pior* do que não reordenar (C4 − C3 = −0,0738). A perda está toda no alemão e no francês. Com uma consulta só em inglês ganha +0,0457: o que o prejudicava era misturar dois idiomas na mesma consulta.
-  - O idioma da consulta não afeta o Qwen3: C5-en − C5 = +0,0021, p = 0,5603.
-  - Os metadados mudam os resultados em cerca de 0,02, no máximo. Os autores prejudicam o BM25 (−0,0201) e ajudam um pouco o BGE-M3 (+0,0097); a revista ajuda um pouco o BM25 (+0,0050). Só 703 de 8 172 (8,6%) afirmações do teste nomeiam a revista do artigo certo, e 689 de 8 172 (8,4%) nomeiam um dos seus autores ou uma das suas instituições.
-- **As correções da auditoria quase não mudaram os resultados no dev.**
-  - Primeira fase: ±0,0005, no máximo.
-  - C3: +0,0011.
-  - C5: +0,0024 (p = 0,1036).
+O sistema final é o C5. O BM25 pesquisa com a afirmação traduzida para inglês e o BGE-M3 com a afirmação original seguida da tradução. O RRF funde os 100 primeiros de cada um e o Qwen3-Reranker-0.6B reordena esses 100 candidatos. Escolhemos o C5 no dev, entre as configurações que tínhamos planeado, porque teve o melhor resultado de C1-C5 (0,5932).
 
-  As correções importam porque os resultados vêm agora de código sem erros conhecidos, não porque tenham mudado as conclusões.
+No teste, o C5 tem 0,5766 de MRR@5 oficial, com intervalo de confiança a 95% [0,557; 0,597] (EN 0,5921, DE 0,5349, FR 0,6027). Ficaria na 16.ª posição de 37 equipas, entre BoPC e Cobalt, numa comparação que é só indicativa (secção 9).
+
+Das variantes que corremos depois do C5 (secção 10), duas contam para este resumo. O C9 soma as pontuações do BM25, do BGE-M3 e do Qwen3 com pesos escolhidos no dev, e é o melhor resultado medido no teste, com 0,6048 (intervalo a 95% [0,586; 0,625]). A diferença para o C5 é +0,0283, com p = 0,0001 depois da correção de Holm, e ficaria na 13.ª posição. O C6 troca o reranker pelo Qwen3-Reranker-4B. É o melhor no dev, com 0,6585 (+0,0653 sobre o C5), mas não foi corrido no teste. Com o método da secção 10.2, a estimativa para o teste é 0,6526 [0,633; 0,673], o que daria a 9.ª posição (8.ª a 13.ª).
+
+De onde vem o resultado, com os números do teste na média oficial. Todas as diferenças são significativas depois da correção de Holm, menos aquelas em que se indica o p.
+- Sobre as afirmações originais, o BGE-M3 ganha +0,1720 ao BM25. Traduzir as afirmações recupera a maior parte do que o BM25 perde em alemão e francês (+0,1570).
+- A fusão do BM25 com o BGE-M3 é melhor do que cada um deles, por +0,0564 face ao BM25 e +0,0315 face ao BGE-M3.
+- Reordenar com o Qwen3 acrescenta +0,0763 à fusão.
+- Com a consulta bilingue, o bge-reranker-v2-m3 fica abaixo da fusão sem reordenação (C4 - C3 = -0,0738), e a perda está toda no alemão e no francês. Com uma consulta só em inglês passa a ganhar +0,0457. O que o prejudicava era misturar dois idiomas na mesma consulta.
+- No Qwen3, o idioma da consulta não muda nada de significativo (C5-en - C5 = +0,0021, p = 0,5603).
+- Os metadados mudam os resultados em cerca de 0,02, no máximo. Os autores prejudicam o BM25 (-0,0201) e ajudam um pouco o BGE-M3 (+0,0097), e a revista ajuda um pouco o BM25 (+0,0050). Só 703 de 8 172 (8,6%) afirmações do teste mencionam a revista do artigo certo, e 689 de 8 172 (8,4%) mencionam um dos seus autores ou uma das suas instituições.
 
 ## 2. Tarefa, dados e avaliação
 
@@ -68,58 +56,55 @@ Afirmações avaliadas:
 | teste | 6 076 | 876 | 1 220 | 8 172 |
 
 Segundo [paper/dados_e_preprocessamento.md](paper/dados_e_preprocessamento.md):
-- O split train (14 977 afirmações EN, 1 460 DE e 2 807 FR) **não foi usado**: todos os sistemas aqui são zero-shot.
+- O split train (14 977 afirmações EN, 1 460 DE e 2 807 FR) não foi usado: todos os sistemas aqui são zero-shot.
 - Dentro de cada idioma, train, dev e teste não partilham artigos.
-- Em inglês há cerca de cinco afirmações por artigo; em alemão e francês, perto de uma.
-- As afirmações do dev apontam para 800 (EN), 300 (DE) e 500 (FR) artigos distintos; as do teste, para 1 074, 645 e 826.
+- Em inglês há cerca de cinco afirmações por artigo, e em alemão e francês perto de uma.
+- As afirmações do dev apontam para 800 (EN), 300 (DE) e 500 (FR) artigos distintos, e as do teste para 1 074, 645 e 826.
 
-**Métricas**
-- MRR@5 por idioma. A pontuação oficial é a média simples dos três idiomas, por isso o alemão e o francês contam tanto como o inglês, apesar de o inglês ter 78% das afirmações do dev e 74% das do teste.
+Métricas:
+- MRR@5 por idioma. Como a pontuação oficial é a média simples dos três idiomas, o alemão e o francês contam tanto como o inglês, embora o inglês tenha 78% das afirmações do dev e 74% das do teste.
 - Também se apresentam o Recall@5 e o nDCG@5. Com um só artigo certo, nDCG@5 = 1/log2(1 + posição) quando o artigo está no top 5.
 - Cada ranking guarda também a posição do artigo certo entre os 100 primeiros (`rank_100`). Isso dá o recall da primeira fase e o teto que a reordenação não pode ultrapassar.
 
-**Estatística**, como em [paper/metodologia.md](paper/metodologia.md):
-- As afirmações sobre o mesmo artigo não são independentes, por isso a unidade de reamostragem é o artigo certo, dentro de cada idioma.
-- Os intervalos a 95% são os percentis de um bootstrap por grupos com 2 000 reamostragens.
-- As comparações usam um teste de permutação emparelhado e bilateral, também por grupos, com 10 000 trocas de sinal: p = (1 + n.º de trocas com |Δ| pelo menos igual ao |Δ| observado) / 10 001, por isso o menor p possível é cerca de 0,0001.
-- Os intervalos e os testes usam a média oficial.
-- Os valores-p são corrigidos com o método de Holm dentro de cada família: PI1 (10 comparações), PI2 (6), PI2 @ (8), PI2 MT (6) e PI3 (9). A semente aleatória é 13.
+Estatística. O método está descrito em [paper/metodologia.md](paper/metodologia.md), e aqui fica só o essencial. Como as afirmações sobre o mesmo artigo não são independentes, a unidade de reamostragem é o artigo certo, dentro de cada idioma. Os intervalos a 95% são os percentis de um bootstrap por grupos com 2 000 reamostragens. Para comparar sistemas usamos um teste de permutação emparelhado e bilateral, também por grupos, com 10 000 trocas de sinal, em que p = (1 + n.º de trocas com |Δ| pelo menos igual ao |Δ| observado) / 10 001. O p mínimo fica assim em cerca de 0,0001. Tanto os intervalos como os testes usam a média oficial.
 
-**Uso do teste.** Todos os modelos, representações da afirmação e representações do artigo de C1–C5 foram escolhidos no dev. O split de teste serviu só para relatar resultados.
+Os valores-p são corrigidos com o método de Holm dentro de cada família: PI1 (10 comparações), PI2 (6), PI2 @ (8), PI2 MT (6), PI3 (9) e Variantes (6 no dev e só 1 no teste, porque só o C9 foi lá corrido). A semente aleatória é 13.
+
+Tudo o que define C1-C5 (os modelos e as representações da afirmação e do artigo) foi escolhido no dev, tal como os pesos do C9. O teste serviu só para relatar resultados.
 
 ## 3. Sistemas e experiências
 
-O sistema tem duas fases. Primeiro, o BM25 e um modelo denso devolvem 100 artigos cada um, e o Reciprocal Rank Fusion (RRF) junta as duas listas. Depois, um reranker reordena os 100 candidatos fundidos. Os blocos A e B estudam a primeira fase; o bloco C estuda a fusão e a reordenação.
+O sistema tem duas fases. Primeiro, o BM25 e um modelo denso devolvem 100 artigos cada um, e o Reciprocal Rank Fusion (RRF) junta as duas listas. Depois, um reranker reordena os 100 candidatos fundidos. Os blocos A e B estudam a primeira fase, e o bloco C estuda a fusão e a reordenação.
 
-**Componentes**
-- **BM25**, implementado de raiz:
-  - k1 = 1,5 e b = 0,75, com o IDF do Lucene, log(1 + (N − df + 0,5)/(df + 0,5)).
+Componentes:
+- BM25, implementado de raiz:
+  - k1 = 1,5 e b = 0,75, com o IDF do Lucene, log(1 + (N - df + 0,5)/(df + 0,5)).
   - O texto passa a minúsculas e é partido em sequências de letras e dígitos. Saem as palavras de um carácter e uma lista curta de stopwords: a do inglês nos artigos e a do idioma da afirmação nas afirmações (a do inglês depois da tradução). Não há stemming.
-  - Cada palavra da consulta conta uma vez. Os empates vão para o `pubkey` mais pequeno.
+  - Cada palavra da consulta conta uma vez. Em caso de empate, fica à frente o `pubkey` mais pequeno.
   - O top 5 é completado com artigos sem pontuação, para o avaliador oficial receber sempre cinco respostas. Esses artigos nunca entram na fusão.
-- **Recuperação densa**:
+- Recuperação densa:
   - `intfloat/multilingual-e5-base` e `intfloat/multilingual-e5-large`, com os seus prefixos `query:`/`passage:`, e `BAAI/bge-m3` (só o vetor denso).
   - As entradas são truncadas a 512 tokens e os vetores são normalizados.
-  - A pesquisa é exata, sobre os 10 000 artigos. Os empates vão para o `pubkey` mais pequeno.
-- **Tradução**: MarianMT (`Helsinki-NLP/opus-mt-de-en`, `opus-mt-fr-en`), beam search com 4 feixes, no máximo 256 tokens na entrada e na saída.
+  - A pesquisa é exata, sobre os 10 000 artigos, e os empates são resolvidos pelo `pubkey` mais pequeno.
+- Tradução: MarianMT (`Helsinki-NLP/opus-mt-de-en`, `opus-mt-fr-en`), beam search com largura 4, no máximo 256 tokens na entrada e na saída.
   - Há três representações da afirmação: a original, a tradução e a bilingue (a original seguida da tradução).
   - As afirmações inglesas nunca mudam.
-- **Representações do artigo** (bloco B): título + resumo (B1), mais os autores (B2), mais a revista (B3) ou mais os dois (B4). Os campos são juntados por esta ordem, com espaços e sem rótulos; o campo dos autores inclui as afiliações.
-- **@menções**: a limpeza tira as @menções. B1m–B4m mantêm-nas como palavras: `@TheLancet` fica "The Lancet" e `@Karl_Lauterbach` fica "Karl Lauterbach". A menção anonimizada `@user` sai sempre.
-- **Fusão (C3)**: RRF com k = 60 sobre os 100 primeiros de cada lista.
+- Representações do artigo (bloco B): título + resumo (B1), mais os autores (B2), mais a revista (B3) ou mais os dois (B4). Os campos são concatenados por esta ordem, com espaços e sem rótulos. O campo dos autores inclui as afiliações.
+- @menções: a limpeza tira as @menções. B1m-B4m mantêm-nas como palavras: `@TheLancet` fica "The Lancet" e `@Karl_Lauterbach` fica "Karl Lauterbach". A menção anonimizada `@user` sai sempre.
+- Fusão (C3): RRF com k = 60 sobre os 100 primeiros de cada lista.
   - Os empates são frequentes: um artigo em 1.º lugar numa só das listas vale 1/61, seja qual for a lista.
-  - Os empates vão para a melhor posição no modelo denso, depois para a melhor posição no BM25 e, por fim, para o `pubkey` mais pequeno.
-- **Reordenação**: os rerankers reordenam os 100 candidatos de C3, lendo título + resumo.
+  - Num empate, prevalece a melhor posição no modelo denso, depois a melhor posição no BM25 e, por fim, o `pubkey` mais pequeno.
+- Reordenação: os rerankers reordenam os 100 candidatos de C3, lendo título + resumo.
   - A entrada é truncada a 512 tokens: a afirmação fica com 256, no máximo, e o artigo com o resto.
   - Os empates mantêm a ordem de C3.
-  - **C4** usa o `BAAI/bge-reranker-v2-m3`, um cross-encoder multilingue, em meia precisão (fp16); a pontuação é o logit do par.
-  - **C5** usa o `Qwen/Qwen3-Reranker-0.6B`, um modelo de linguagem usado como classificador sim/não.
-    - O modelo corre em meia precisão (fp16), com o seu formato de conversa e um bloco `<think>` vazio.
-    - A instrução é "Given a social-media claim, retrieve the scientific paper it refers to."; a instrução e o formato de conversa ocupam 73 dos 512 tokens.
-    - A pontuação é log P(yes) − log P(no), calculada em precisão simples (float32).
-  - **Consulta.** C4 e C5 usam a afirmação bilingue (nas afirmações inglesas, a própria afirmação). C4-en e C5-en usam só a tradução inglesa, por isso as suas linhas inglesas são iguais às de C4 e C5 e são reutilizadas.
+  - O C4 usa o `BAAI/bge-reranker-v2-m3`, um cross-encoder multilingue, em meia precisão (fp16). A pontuação é o logit do par.
+  - O C5 usa o `Qwen/Qwen3-Reranker-0.6B`, um modelo de linguagem usado como classificador sim/não.
+    - O modelo corre em meia precisão (fp16), com o seu chat template e um bloco `<think>` vazio.
+    - A instrução é "Given a social-media claim, retrieve the scientific paper it refers to."; a instrução e o chat template ocupam 73 dos 512 tokens.
+    - A pontuação é log P(yes) - log P(no), calculada em precisão simples (float32).
+  - C4 e C5 usam como consulta a afirmação bilingue (nas afirmações inglesas, a própria afirmação). C4-en e C5-en usam só a tradução inglesa. Como as afirmações inglesas não têm tradução, essas linhas são iguais às de C4 e C5 e são reutilizadas.
 
-**Experiências**
+Experiências:
 
 | ID | Sistema | Texto da afirmação | Texto do artigo |
 |---|---|---|---|
@@ -134,8 +119,8 @@ O sistema tem duas fases. Primeiro, o BM25 e um modelo denso devolvem 100 artigo
 | B2, B2-bge | BM25, BGE-M3 | original | + autores |
 | B3, B3-bge | BM25, BGE-M3 | original | + revista |
 | B4, B4-bge | BM25, BGE-M3 | original | + autores + revista |
-| B1m–B4m (e -bge) | como B1–B4 | original, com as @menções mantidas como palavras | como B1–B4 |
-| B2t–B4t (e -bge) | como B2–B4 | como C1 no BM25, como C2 no BGE-M3 | como B2–B4 |
+| B1m-B4m (e -bge) | como B1-B4 | original, com as @menções mantidas como palavras | como B1-B4 |
+| B2t-B4t (e -bge) | como B2-B4 | como C1 no BM25, como C2 no BGE-M3 | como B2-B4 |
 | C1 | BM25 (igual a A5, o melhor BM25) | tradução inglesa | título + resumo |
 | C2 | BGE-M3 (igual a A7, o melhor modelo denso) | original + tradução | título + resumo |
 | C3 | RRF de C1 e C2, 100 primeiros de cada | como C1 e C2 | título + resumo |
@@ -143,8 +128,14 @@ O sistema tem duas fases. Primeiro, o BM25 e um modelo denso devolvem 100 artigo
 | C4-en | C3 reordenado pelo bge-reranker-v2-m3 | consulta em inglês | título + resumo |
 | C5 | C3 reordenado pelo Qwen3-Reranker-0.6B | consulta bilingue | título + resumo |
 | C5-en | C3 reordenado pelo Qwen3-Reranker-0.6B | consulta em inglês | título + resumo |
+| C6 | C3 reordenado pelo Qwen3-Reranker-4B, 512 tokens | consulta bilingue | título + resumo |
+| C7 | C3 reordenado pelo Qwen3-Reranker-0.6B, 1024 tokens | consulta bilingue | título + resumo |
+| C8 | como C7 | consulta bilingue | título, revista, nomes dos autores e resumo, com rótulos |
+| C9 | soma ponderada das pontuações de C1, C2 e C5 | como C1, C2 e C5 | título + resumo |
 
-B1t seria igual a C1 e C2, por isso não foi corrida. Cada experiência grava `results/metrics/<ID>.json` e `results/rankings/<ID>.jsonl` no dev, e os mesmos ficheiros em `test/` no teste.
+C6-C9 foram corridas depois de analisados C1-C5 e estão descritas na secção 10. B1t não foi corrida, porque seria igual a C1 e C2. Cada experiência grava `results/metrics/<ID>.json` e `results/rankings/<ID>.jsonl` no dev, e os mesmos ficheiros em `test/` no teste.
+
+Os blocos A e B e as experiências C1-C5 correram num PC com uma NVIDIA RTX 2060 de 6 GB, em Windows 11, com Python 3.13, PyTorch 2.14.1 (CUDA 13.0), transformers 5.26.0 e sentence-transformers 6.3.0. Essa execução, nos dois splits (`experiments/run_all.ps1`), levou cerca de 24 horas, quase todas gastas a reordenar. O Qwen3-Reranker-0.6B fazia entre 27 e 31 pares afirmação-artigo por segundo e o bge-reranker entre 71 e 76.
 
 ## 4. Resultados no teste e no dev
 
@@ -190,6 +181,7 @@ MRR@5 oficial por idioma, a média oficial com o seu intervalo a 95%, e o Recall
 | C4-en | C3 + bge-reranker-v2-m3, consulta em inglês | 0,5575 | 0,5024 | 0,5780 | **0,5460** | [0,526; 0,568] | 0,6443 | 0,5706 |
 | C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,5921 | 0,5349 | 0,6027 | **0,5766** | [0,557; 0,597] | 0,6870 | 0,6042 |
 | C5-en | C3 + Qwen3-Reranker-0.6B, consulta em inglês | 0,5921 | 0,5411 | 0,6030 | **0,5787** | [0,559; 0,599] | 0,6846 | 0,6053 |
+| C9 | soma ponderada das pontuações de C1, C2 e C5 (pesos do dev) | 0,6203 | 0,5674 | 0,6268 | **0,6048** | [0,586; 0,625] | 0,7013 | 0,6290 |
 
 ### 4.2 Dev
 
@@ -231,57 +223,63 @@ MRR@5 oficial por idioma, a média oficial com o seu intervalo a 95%, e o Recall
 | C4-en | C3 + bge-reranker-v2-m3, consulta em inglês | 0,5597 | 0,4696 | 0,5936 | **0,5410** | [0,516; 0,569] | 0,6320 | 0,5638 |
 | C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,6165 | 0,5051 | 0,6579 | **0,5932** | [0,567; 0,621] | 0,6962 | 0,6191 |
 | C5-en | C3 + Qwen3-Reranker-0.6B, consulta em inglês | 0,6165 | 0,5081 | 0,6367 | **0,5871** | [0,561; 0,615] | 0,6871 | 0,6123 |
+| C6 | C3 + Qwen3-Reranker-4B, consulta bilingue | 0,6692 | 0,5922 | 0,7140 | **0,6585** | [0,635; 0,684] | 0,7445 | 0,6801 |
+| C7 | C3 + Qwen3-Reranker-0.6B a 1024 tokens, consulta bilingue | 0,6248 | 0,5088 | 0,6597 | **0,5978** | [0,573; 0,625] | 0,7035 | 0,6244 |
+| C8 | C7 com a revista e os nomes dos autores antes do resumo | 0,6445 | 0,5260 | 0,6676 | **0,6127** | [0,587; 0,637] | 0,7077 | 0,6366 |
+| C9 | soma ponderada das pontuações de C1, C2 e C5 (pesos do dev) | 0,6441 | 0,5232 | 0,6787 | **0,6153** | [0,591; 0,640] | 0,7069 | 0,6384 |
 
 ### 4.3 Dev vs. teste
 
-| ID | Sistema | Dev | Teste | Teste − dev |
+| ID | Sistema | Dev | Teste | Teste - dev |
 |---|---|---:|---:|---:|
-| A1 | BM25, afirmação original | 0,2926 | 0,2869 | −0,0057 |
-| A2 | mE5-base, afirmação original | 0,4219 | 0,4074 | −0,0144 |
-| A3 | mE5-large, afirmação original | 0,4587 | 0,4529 | −0,0058 |
-| A4 | BGE-M3, afirmação original | 0,4751 | 0,4589 | −0,0162 |
-| A5 | BM25, afirmação traduzida para inglês | 0,4473 | 0,4439 | −0,0035 |
-| A6 | BGE-M3, afirmação traduzida para inglês | 0,4852 | 0,4679 | −0,0173 |
-| A7 | BGE-M3, original + tradução | 0,4869 | 0,4688 | −0,0181 |
-| B1 | BM25, título + resumo (o mesmo que A1) | 0,2926 | 0,2869 | −0,0057 |
-| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,4751 | 0,4589 | −0,0162 |
-| B1m | BM25, título + resumo, @menções mantidas | 0,2920 | 0,2871 | −0,0049 |
-| B1m-bge | BGE-M3, título + resumo, @menções mantidas | 0,4719 | 0,4596 | −0,0123 |
-| B2 | BM25, + autores | 0,2823 | 0,2668 | −0,0155 |
-| B2-bge | BGE-M3, + autores | 0,4781 | 0,4686 | −0,0095 |
-| B2m | BM25, + autores, @menções mantidas | 0,2836 | 0,2692 | −0,0144 |
-| B2m-bge | BGE-M3, + autores, @menções mantidas | 0,4763 | 0,4700 | −0,0063 |
-| B2t | BM25 com as afirmações de C1, + autores | 0,4299 | 0,4292 | −0,0007 |
-| B2t-bge | BGE-M3 com as afirmações de C2, + autores | 0,4909 | 0,4800 | −0,0109 |
-| B3 | BM25, + revista | 0,2978 | 0,2919 | −0,0059 |
-| B3-bge | BGE-M3, + revista | 0,4742 | 0,4610 | −0,0132 |
-| B3m | BM25, + revista, @menções mantidas | 0,2991 | 0,2938 | −0,0053 |
-| B3m-bge | BGE-M3, + revista, @menções mantidas | 0,4727 | 0,4625 | −0,0103 |
-| B3t | BM25 com as afirmações de C1, + revista | 0,4561 | 0,4505 | −0,0056 |
-| B3t-bge | BGE-M3 com as afirmações de C2, + revista | 0,4873 | 0,4714 | −0,0159 |
-| B4 | BM25, + autores + revista | 0,2873 | 0,2708 | −0,0166 |
-| B4-bge | BGE-M3, + autores + revista | 0,4788 | 0,4689 | −0,0099 |
-| B4m | BM25, + autores + revista, @menções mantidas | 0,2898 | 0,2747 | −0,0151 |
-| B4m-bge | BGE-M3, + autores + revista, @menções mantidas | 0,4770 | 0,4705 | −0,0066 |
-| B4t | BM25 com as afirmações de C1, + autores + revista | 0,4372 | 0,4337 | −0,0035 |
-| B4t-bge | BGE-M3 com as afirmações de C2, + autores + revista | 0,4911 | 0,4797 | −0,0114 |
-| C1 | BM25, afirmação traduzida (o mesmo que A5) | 0,4473 | 0,4439 | −0,0035 |
-| C2 | BGE-M3, original + tradução (o mesmo que A7) | 0,4869 | 0,4688 | −0,0181 |
-| C3 | RRF de C1 e C2 | 0,5050 | 0,5003 | −0,0047 |
+| A1 | BM25, afirmação original | 0,2926 | 0,2869 | -0,0057 |
+| A2 | mE5-base, afirmação original | 0,4219 | 0,4074 | -0,0144 |
+| A3 | mE5-large, afirmação original | 0,4587 | 0,4529 | -0,0058 |
+| A4 | BGE-M3, afirmação original | 0,4751 | 0,4589 | -0,0162 |
+| A5 | BM25, afirmação traduzida para inglês | 0,4473 | 0,4439 | -0,0035 |
+| A6 | BGE-M3, afirmação traduzida para inglês | 0,4852 | 0,4679 | -0,0173 |
+| A7 | BGE-M3, original + tradução | 0,4869 | 0,4688 | -0,0181 |
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,2926 | 0,2869 | -0,0057 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,4751 | 0,4589 | -0,0162 |
+| B1m | BM25, título + resumo, @menções mantidas | 0,2920 | 0,2871 | -0,0049 |
+| B1m-bge | BGE-M3, título + resumo, @menções mantidas | 0,4719 | 0,4596 | -0,0123 |
+| B2 | BM25, + autores | 0,2823 | 0,2668 | -0,0155 |
+| B2-bge | BGE-M3, + autores | 0,4781 | 0,4686 | -0,0095 |
+| B2m | BM25, + autores, @menções mantidas | 0,2836 | 0,2692 | -0,0144 |
+| B2m-bge | BGE-M3, + autores, @menções mantidas | 0,4763 | 0,4700 | -0,0063 |
+| B2t | BM25 com as afirmações de C1, + autores | 0,4299 | 0,4292 | -0,0007 |
+| B2t-bge | BGE-M3 com as afirmações de C2, + autores | 0,4909 | 0,4800 | -0,0109 |
+| B3 | BM25, + revista | 0,2978 | 0,2919 | -0,0059 |
+| B3-bge | BGE-M3, + revista | 0,4742 | 0,4610 | -0,0132 |
+| B3m | BM25, + revista, @menções mantidas | 0,2991 | 0,2938 | -0,0053 |
+| B3m-bge | BGE-M3, + revista, @menções mantidas | 0,4727 | 0,4625 | -0,0103 |
+| B3t | BM25 com as afirmações de C1, + revista | 0,4561 | 0,4505 | -0,0056 |
+| B3t-bge | BGE-M3 com as afirmações de C2, + revista | 0,4873 | 0,4714 | -0,0159 |
+| B4 | BM25, + autores + revista | 0,2873 | 0,2708 | -0,0166 |
+| B4-bge | BGE-M3, + autores + revista | 0,4788 | 0,4689 | -0,0099 |
+| B4m | BM25, + autores + revista, @menções mantidas | 0,2898 | 0,2747 | -0,0151 |
+| B4m-bge | BGE-M3, + autores + revista, @menções mantidas | 0,4770 | 0,4705 | -0,0066 |
+| B4t | BM25 com as afirmações de C1, + autores + revista | 0,4372 | 0,4337 | -0,0035 |
+| B4t-bge | BGE-M3 com as afirmações de C2, + autores + revista | 0,4911 | 0,4797 | -0,0114 |
+| C1 | BM25, afirmação traduzida (o mesmo que A5) | 0,4473 | 0,4439 | -0,0035 |
+| C2 | BGE-M3, original + tradução (o mesmo que A7) | 0,4869 | 0,4688 | -0,0181 |
+| C3 | RRF de C1 e C2 | 0,5050 | 0,5003 | -0,0047 |
 | C4 | C3 + bge-reranker-v2-m3, consulta bilingue | 0,4137 | 0,4265 | +0,0128 |
 | C4-en | C3 + bge-reranker-v2-m3, consulta em inglês | 0,5410 | 0,5460 | +0,0050 |
-| C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,5932 | 0,5766 | −0,0166 |
-| C5-en | C3 + Qwen3-Reranker-0.6B, consulta em inglês | 0,5871 | 0,5787 | −0,0084 |
+| C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,5932 | 0,5766 | -0,0166 |
+| C5-en | C3 + Qwen3-Reranker-0.6B, consulta em inglês | 0,5871 | 0,5787 | -0,0084 |
+| C6 | C3 + Qwen3-Reranker-4B, consulta bilingue | 0,6585 | - | - |
+| C7 | C3 + Qwen3-Reranker-0.6B a 1024 tokens, consulta bilingue | 0,5978 | - | - |
+| C8 | C7 com a revista e os nomes dos autores antes do resumo | 0,6127 | - | - |
+| C9 | soma ponderada das pontuações de C1, C2 e C5 (pesos do dev) | 0,6153 | 0,6048 | -0,0105 |
 
-- Todos os sistemas da primeira fase têm um resultado um pouco mais baixo no teste do que no dev: entre 0,001 e 0,018 a menos.
-- A ordem dos sistemas principais é a mesma nos dois splits: A1 < C4 < C1 < C2 < C3 < C4-en < C5 e C5-en. A única troca é entre C5 e C5-en, cuja diferença não é significativa em nenhum dos splits.
-- A reordenação muda o resultado um pouco menos no teste do que no dev:
-  - C5 − C3 é +0,0763 no teste e +0,0882 no dev.
-  - A perda do C4 face a C3 é −0,0738 no teste e −0,0913 no dev.
+Na tabela, o C6, o C7 e o C8 ficam com - no teste, porque só foram avaliados no dev (a secção 10.2 tem uma estimativa). Todos os sistemas da primeira fase descem um pouco do dev para o teste, entre 0,001 e 0,018. A ordem dos sistemas principais, essa, é a mesma nos dois splits, A1 < C4 < C1 < C2 < C3 < C4-en < C5 e C5-en, e a única troca é entre o C5 e o C5-en, cuja diferença não é significativa em nenhum dos splits.
+
+A reordenação muda o resultado um pouco menos no teste do que no dev. C5 - C3 é +0,0763 no teste e +0,0882 no dev, e a perda do C4 face ao C3 é -0,0738 no teste e -0,0913 no dev.
 
 ## 5. Testes de significância
 
-Δ é o primeiro sistema menos o segundo, na média oficial. O p é bilateral, e o p (Holm) é corrigido dentro da família; a **negrito**, os p (Holm) abaixo de 0,05. Com 10 000 permutações o menor p é 0,0001, que o método de Holm multiplica pelo tamanho da família: daí os muitos valores entre 0,0006 e 0,0010.
+Δ é o primeiro sistema menos o segundo, na média oficial. O p é bilateral, e o p (Holm) é corrigido dentro da família. Os p (Holm) abaixo de 0,05 estão a negrito. Com 10 000 permutações o menor p é 0,0001, e o método de Holm multiplica-o pelo tamanho da família. É por isso que aparecem tantos valores entre 0,0006 e 0,0010.
 
 ### 5.1 PI1: modelos e representações da afirmação (10 comparações)
 
@@ -302,33 +300,33 @@ MRR@5 oficial por idioma, a média oficial com o seu intervalo a 95%, e o Recall
 
 | Comparação | O que testa | Δ dev | p dev | p dev (Holm) | Δ teste | p teste | p teste (Holm) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| B2 vs. B1 | BM25: + autores | −0,0103 | 0,0219 | 0,1095 | −0,0201 | 0,0001 | **0,0006** |
+| B2 vs. B1 | BM25: + autores | -0,0103 | 0,0219 | 0,1095 | -0,0201 | 0,0001 | **0,0006** |
 | B3 vs. B1 | BM25: + revista | +0,0052 | 0,0001 | **0,0006** | +0,0050 | 0,0001 | **0,0006** |
-| B4 vs. B1 | BM25: + autores + revista | −0,0053 | 0,2563 | 1,0000 | −0,0161 | 0,0001 | **0,0006** |
+| B4 vs. B1 | BM25: + autores + revista | -0,0053 | 0,2563 | 1,0000 | -0,0161 | 0,0001 | **0,0006** |
 | B2-bge vs. B1-bge | BGE-M3: + autores | +0,0029 | 0,4636 | 1,0000 | +0,0097 | 0,0001 | **0,0006** |
-| B3-bge vs. B1-bge | BGE-M3: + revista | −0,0009 | 0,6644 | 1,0000 | +0,0021 | 0,1374 | 0,1374 |
+| B3-bge vs. B1-bge | BGE-M3: + revista | -0,0009 | 0,6644 | 1,0000 | +0,0021 | 0,1374 | 0,1374 |
 | B4-bge vs. B1-bge | BGE-M3: + autores + revista | +0,0036 | 0,3591 | 1,0000 | +0,0100 | 0,0001 | **0,0006** |
 
 ### 5.3 PI2: @menções mantidas como palavras (8 comparações)
 
 | Comparação | O que testa | Δ dev | p dev | p dev (Holm) | Δ teste | p teste | p teste (Holm) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| B1m vs. B1 | BM25, título + resumo: @menções mantidas | −0,0006 | 0,1511 | 0,5007 | +0,0002 | 0,5781 | 0,9129 |
+| B1m vs. B1 | BM25, título + resumo: @menções mantidas | -0,0006 | 0,1511 | 0,5007 | +0,0002 | 0,5781 | 0,9129 |
 | B2m vs. B2 | BM25, + autores: @menções mantidas | +0,0013 | 0,0652 | 0,3260 | +0,0025 | 0,0001 | **0,0008** |
 | B3m vs. B3 | BM25, + revista: @menções mantidas | +0,0013 | 0,0079 | 0,0553 | +0,0019 | 0,0003 | **0,0018** |
 | B4m vs. B4 | BM25, + autores + revista: @menções mantidas | +0,0025 | 0,0001 | **0,0008** | +0,0040 | 0,0001 | **0,0008** |
-| B1m-bge vs. B1-bge | BGE-M3, título + resumo: @menções mantidas | −0,0033 | 0,0100 | 0,0600 | +0,0007 | 0,4565 | 0,9129 |
-| B2m-bge vs. B2-bge | BGE-M3, + autores: @menções mantidas | −0,0018 | 0,1252 | 0,5007 | +0,0014 | 0,1247 | 0,5219 |
-| B3m-bge vs. B3-bge | BGE-M3, + revista: @menções mantidas | −0,0015 | 0,1366 | 0,5007 | +0,0014 | 0,1856 | 0,5567 |
-| B4m-bge vs. B4-bge | BGE-M3, + autores + revista: @menções mantidas | −0,0017 | 0,1814 | 0,5007 | +0,0016 | 0,1044 | 0,5219 |
+| B1m-bge vs. B1-bge | BGE-M3, título + resumo: @menções mantidas | -0,0033 | 0,0100 | 0,0600 | +0,0007 | 0,4565 | 0,9129 |
+| B2m-bge vs. B2-bge | BGE-M3, + autores: @menções mantidas | -0,0018 | 0,1252 | 0,5007 | +0,0014 | 0,1247 | 0,5219 |
+| B3m-bge vs. B3-bge | BGE-M3, + revista: @menções mantidas | -0,0015 | 0,1366 | 0,5007 | +0,0014 | 0,1856 | 0,5567 |
+| B4m-bge vs. B4-bge | BGE-M3, + autores + revista: @menções mantidas | -0,0017 | 0,1814 | 0,5007 | +0,0016 | 0,1044 | 0,5219 |
 
 ### 5.4 PI2: campos de metadados com as afirmações de C1 e C2 (6 comparações)
 
 | Comparação | O que testa | Δ dev | p dev | p dev (Holm) | Δ teste | p teste | p teste (Holm) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| B2t vs. C1 | BM25 com afirmações traduzidas: + autores | −0,0175 | 0,0024 | **0,0120** | −0,0146 | 0,0020 | **0,0060** |
+| B2t vs. C1 | BM25 com afirmações traduzidas: + autores | -0,0175 | 0,0024 | **0,0120** | -0,0146 | 0,0020 | **0,0060** |
 | B3t vs. C1 | BM25 com afirmações traduzidas: + revista | +0,0087 | 0,0001 | **0,0006** | +0,0066 | 0,0001 | **0,0006** |
-| B4t vs. C1 | BM25 com afirmações traduzidas: + autores + revista | −0,0102 | 0,0858 | 0,3432 | −0,0102 | 0,0279 | 0,0558 |
+| B4t vs. C1 | BM25 com afirmações traduzidas: + autores + revista | -0,0102 | 0,0858 | 0,3432 | -0,0102 | 0,0279 | 0,0558 |
 | B2t-bge vs. C2 | BGE-M3 com original + tradução: + autores | +0,0040 | 0,2306 | 0,5819 | +0,0112 | 0,0001 | **0,0006** |
 | B3t-bge vs. C2 | BGE-M3 com original + tradução: + revista | +0,0004 | 0,8401 | 0,8401 | +0,0026 | 0,0808 | 0,0808 |
 | B4t-bge vs. C2 | BGE-M3 com original + tradução: + autores + revista | +0,0042 | 0,1940 | 0,5819 | +0,0109 | 0,0001 | **0,0006** |
@@ -337,118 +335,124 @@ MRR@5 oficial por idioma, a média oficial com o seu intervalo a 95%, e o Recall
 
 | Comparação | O que testa | Δ dev | p dev | p dev (Holm) | Δ teste | p teste | p teste (Holm) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| C3 vs. C1 | fusão vs. a sua entrada BM25 | +0,0576 | 0,0001 | **0,0009** | +0,0564 | 0,0001 | **0,0009** |
-| C3 vs. C2 | fusão vs. a sua entrada densa | +0,0181 | 0,0207 | **0,0414** | +0,0315 | 0,0001 | **0,0009** |
-| C4 vs. C3 | bge-reranker (consulta bilingue) vs. sem reordenação | −0,0913 | 0,0001 | **0,0009** | −0,0738 | 0,0001 | **0,0009** |
+| C3 vs. C1 | fusão vs. BM25 (C1) | +0,0576 | 0,0001 | **0,0009** | +0,0564 | 0,0001 | **0,0009** |
+| C3 vs. C2 | fusão vs. BGE-M3 (C2) | +0,0181 | 0,0207 | **0,0414** | +0,0315 | 0,0001 | **0,0009** |
+| C4 vs. C3 | bge-reranker (consulta bilingue) vs. sem reordenação | -0,0913 | 0,0001 | **0,0009** | -0,0738 | 0,0001 | **0,0009** |
 | C5 vs. C3 | Qwen3 (consulta bilingue) vs. sem reordenação | +0,0882 | 0,0001 | **0,0009** | +0,0763 | 0,0001 | **0,0009** |
 | C5 vs. C4 | Qwen3 vs. bge-reranker, ambos com consulta bilingue | +0,1795 | 0,0001 | **0,0009** | +0,1500 | 0,0001 | **0,0009** |
 | C4-en vs. C4 | bge-reranker: consulta em inglês vs. bilingue | +0,1273 | 0,0001 | **0,0009** | +0,1194 | 0,0001 | **0,0009** |
-| C5-en vs. C5 | Qwen3: consulta em inglês vs. bilingue | −0,0061 | 0,1906 | 0,1906 | +0,0021 | 0,5603 | 0,5603 |
-| C4-en vs. C3 | bge-reranker (consulta em inglês) vs. sem reordenação (acrescentada depois dos resultados) | +0,0360 | 0,0001 | **0,0009** | +0,0457 | 0,0001 | **0,0009** |
-| C5 vs. C4-en | Qwen3 (bilingue) vs. bge-reranker (inglês) (acrescentada depois dos resultados) | +0,0522 | 0,0001 | **0,0009** | +0,0306 | 0,0001 | **0,0009** |
+| C5-en vs. C5 | Qwen3: consulta em inglês vs. bilingue | -0,0061 | 0,1906 | 0,1906 | +0,0021 | 0,5603 | 0,5603 |
+| C4-en vs. C3 | bge-reranker (consulta em inglês) vs. sem reordenação | +0,0360 | 0,0001 | **0,0009** | +0,0457 | 0,0001 | **0,0009** |
+| C5 vs. C4-en | Qwen3 (bilingue) vs. bge-reranker (inglês) | +0,0522 | 0,0001 | **0,0009** | +0,0306 | 0,0001 | **0,0009** |
 
-As duas últimas linhas, C4-en vs. C3 e C5 vs. C4-en, foram acrescentadas depois de vistos os resultados de C4-en; o [paper/metodologia.md](paper/metodologia.md) di-lo.
+As duas últimas linhas, C4-en vs. C3 e C5 vs. C4-en, foram acrescentadas depois de vistos os resultados de C4-en, como diz o [paper/metodologia.md](paper/metodologia.md).
+
+### 5.6 Variantes C6-C9 (6 comparações no dev, 1 no teste)
+
+| Comparação | O que testa | Δ dev | p dev | p dev (Holm) | Δ teste | p teste | p teste (Holm) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| C7 vs. C5 | Qwen3-0.6B: 1024 vs. 512 tokens | +0,0046 | 0,1811 | 0,1811 | - | - | - |
+| C8 vs. C7 | Qwen3-0.6B a 1024 tokens: + revista e autores antes do resumo | +0,0149 | 0,0022 | **0,0044** | - | - | - |
+| C8 vs. C5 | C8 vs. o sistema final | +0,0195 | 0,0012 | **0,0036** | - | - | - |
+| C9 vs. C5 | soma ponderada vs. o sistema final | +0,0222 | 0,0001 | **0,0006** | +0,0283 | 0,0001 | **0,0001** |
+| C6 vs. C5 | Qwen3-Reranker-4B vs. 0.6B | +0,0653 | 0,0001 | **0,0006** | - | - | - |
+| C6 vs. C9 | Qwen3-Reranker-4B vs. soma ponderada | +0,0431 | 0,0001 | **0,0006** | - | - | - |
+
+Como só o C9 foi corrido no teste, a família do teste tem uma só comparação e as outras linhas ficam com -.
 
 ## 6. PI1: recuperação lexical vs. densa, e sobreposição lexical
 
 ### 6.1 Bloco A
 
-- **O BM25 sobre as afirmações originais (A1)** só funciona em inglês: EN 0,5086, DE 0,1471, FR 0,2050 no teste, porque os artigos estão em inglês.
-- **Traduzir as afirmações (A5)** sobe o BM25 para 0,3529 em alemão e 0,4701 em francês, um ganho de +0,1570 na média oficial.
-- **Os modelos densos multilingues não precisam da tradução.**
-  - O BGE-M3 sobre as afirmações originais (A4) já chega a 0,4589.
-  - A afirmação bilingue (A7) acrescenta +0,0099 (significativo nos dois splits).
-  - A tradução sozinha (A6) acrescenta +0,0091, que só é significativo no teste.
-  - A7 vs. A6 não é significativo em nenhum dos splits.
-- **Tamanho do modelo.** O mE5-large é melhor do que o mE5-base (+0,0454). BGE-M3 vs. mE5-large não é significativo em nenhum dos splits (+0,0164 no dev, +0,0060 no teste).
-- **O inglês é a exceção.** Em inglês, o BM25 é tão bom como o BGE-M3, ou melhor (teste: 0,5086 vs. 0,4902; dev: 0,5124 vs. 0,5099). A vantagem do modelo denso vem toda do alemão e do francês.
+O BM25 sobre as afirmações originais (A1) só funciona em inglês, porque os artigos estão em inglês. No teste tem EN 0,5086, DE 0,1471 e FR 0,2050. Com as afirmações traduzidas (A5), o BM25 sobe para 0,3529 em alemão e 0,4701 em francês, um ganho de +0,1570 na média oficial.
+
+Os modelos densos multilingues não precisam da tradução. O BGE-M3 sobre as afirmações originais (A4) já chega a 0,4589. Juntar a tradução à afirmação (A7) acrescenta +0,0099, significativo nos dois splits, e usar só a tradução (A6) acrescenta +0,0091, que só é significativo no teste. Entre A7 e A6 não há diferença significativa, nem no dev nem no teste. Quanto ao tamanho do modelo, o mE5-large é melhor do que o mE5-base (+0,0454), mas entre o BGE-M3 e o mE5-large a diferença não é significativa em nenhum dos splits (+0,0164 no dev, +0,0060 no teste).
+
+O inglês é a exceção. Aí, o BM25 é tão bom como o BGE-M3, ou melhor (teste: 0,5086 vs. 0,4902; dev: 0,5124 vs. 0,5099). A vantagem do modelo denso vem toda do alemão e do francês.
 
 ### 6.2 MRR@5 por sobreposição lexical
 
-A **sobreposição lexical** é a fração das palavras de conteúdo da afirmação, em inglês, que também aparecem no título + resumo do artigo certo. As palavras de conteúdo vêm do tokenizador do BM25, sem stopwords. Nas afirmações alemãs e francesas, o texto inglês é a tradução do MarianMT.
+A sobreposição lexical é a fração das palavras de conteúdo da afirmação, em inglês, que também aparecem no título + resumo do artigo certo. As palavras de conteúdo vêm do tokenizador do BM25, sem stopwords. Nas afirmações alemãs e francesas, o texto inglês é a tradução do MarianMT.
 
-As afirmações de cada idioma são divididas em quartis de sobreposição; uma afirmação no limite entre dois quartis fica no de baixo. O ρ de Spearman é a correlação entre a sobreposição de uma afirmação e o seu reciprocal rank (RR: o inverso da posição do artigo certo, se estiver no top 5, e 0 se não estiver).
+As afirmações de cada idioma são divididas em quartis de sobreposição, e uma afirmação no limite entre dois quartis fica no de baixo. O ρ de Spearman é a correlação entre a sobreposição de uma afirmação e o seu reciprocal rank (RR: o inverso da posição do artigo certo, se estiver no top 5, e 0 se não estiver).
 
-As linhas A1 do alemão e do francês usam a afirmação original, mas a sobreposição usa a sua tradução, por isso essas linhas não seguem os quartis.
+As linhas A1 do alemão e do francês usam a afirmação original, mas a sobreposição é medida na tradução, de modo que essas linhas não seguem os quartis.
 
 **EN** (teste): limites dos quartis 0,17; 0,32; 0,52; sobreposição mediana 0,32; afirmações por quartil 1 544; 1 514; 1 499; 1 519.
 
-| Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
-|---|---:|---:|---:|---:|---:|
-| A1 — BM25, afirmação original | 0,044 | 0,351 | 0,715 | 0,934 | +0,747 |
-| A5 — BM25, afirmação traduzida para inglês | 0,044 | 0,351 | 0,715 | 0,934 | +0,747 |
-| A4 — BGE-M3, afirmação original | 0,146 | 0,398 | 0,629 | 0,796 | +0,546 |
-| A7 — BGE-M3, original + tradução | 0,146 | 0,398 | 0,629 | 0,796 | +0,546 |
-| C3 — RRF de C1 e C2 | 0,104 | 0,459 | 0,736 | 0,890 | +0,662 |
-| C5 — C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,227 | 0,525 | 0,768 | 0,855 | +0,550 |
+| ID | Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
+|---|---|---:|---:|---:|---:|---:|
+| A1 | BM25, afirmação original | 0,044 | 0,351 | 0,715 | 0,934 | +0,747 |
+| A5 | BM25, afirmação traduzida para inglês | 0,044 | 0,351 | 0,715 | 0,934 | +0,747 |
+| A4 | BGE-M3, afirmação original | 0,146 | 0,398 | 0,629 | 0,796 | +0,546 |
+| A7 | BGE-M3, original + tradução | 0,146 | 0,398 | 0,629 | 0,796 | +0,546 |
+| C3 | RRF de C1 e C2 | 0,104 | 0,459 | 0,736 | 0,890 | +0,662 |
+| C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,227 | 0,525 | 0,768 | 0,855 | +0,550 |
 
 **DE** (teste): limites dos quartis 0,14; 0,25; 0,38; sobreposição mediana 0,25; afirmações por quartil 220; 230; 213; 213.
 
-| Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
-|---|---:|---:|---:|---:|---:|
-| A1 — BM25, afirmação original | 0,068 | 0,097 | 0,107 | 0,323 | +0,283 |
-| A5 — BM25, afirmação traduzida para inglês | 0,036 | 0,170 | 0,481 | 0,749 | +0,661 |
-| A4 — BGE-M3, afirmação original | 0,257 | 0,351 | 0,440 | 0,599 | +0,315 |
-| A7 — BGE-M3, original + tradução | 0,254 | 0,371 | 0,469 | 0,619 | +0,327 |
-| C3 — RRF de C1 e C2 | 0,088 | 0,331 | 0,602 | 0,754 | +0,592 |
-| C5 — C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,339 | 0,473 | 0,640 | 0,699 | +0,334 |
+| ID | Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
+|---|---|---:|---:|---:|---:|---:|
+| A1 | BM25, afirmação original | 0,068 | 0,097 | 0,107 | 0,323 | +0,283 |
+| A5 | BM25, afirmação traduzida para inglês | 0,036 | 0,170 | 0,481 | 0,749 | +0,661 |
+| A4 | BGE-M3, afirmação original | 0,257 | 0,351 | 0,440 | 0,599 | +0,315 |
+| A7 | BGE-M3, original + tradução | 0,254 | 0,371 | 0,469 | 0,619 | +0,327 |
+| C3 | RRF de C1 e C2 | 0,088 | 0,331 | 0,602 | 0,754 | +0,592 |
+| C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,339 | 0,473 | 0,640 | 0,699 | +0,334 |
 
 **FR** (teste): limites dos quartis 0,15; 0,31; 0,50; sobreposição mediana 0,31; afirmações por quartil 306; 315; 325; 274.
 
-| Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
-|---|---:|---:|---:|---:|---:|
-| A1 — BM25, afirmação original | 0,093 | 0,116 | 0,243 | 0,387 | +0,326 |
-| A5 — BM25, afirmação traduzida para inglês | 0,040 | 0,329 | 0,649 | 0,900 | +0,717 |
-| A4 — BGE-M3, afirmação original | 0,236 | 0,442 | 0,557 | 0,692 | +0,370 |
-| A7 — BGE-M3, original + tradução | 0,237 | 0,464 | 0,571 | 0,708 | +0,380 |
-| C3 — RRF de C1 e C2 | 0,107 | 0,473 | 0,698 | 0,813 | +0,580 |
-| C5 — C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,335 | 0,589 | 0,689 | 0,814 | +0,385 |
+| ID | Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
+|---|---|---:|---:|---:|---:|---:|
+| A1 | BM25, afirmação original | 0,093 | 0,116 | 0,243 | 0,387 | +0,326 |
+| A5 | BM25, afirmação traduzida para inglês | 0,040 | 0,329 | 0,649 | 0,900 | +0,717 |
+| A4 | BGE-M3, afirmação original | 0,236 | 0,442 | 0,557 | 0,692 | +0,370 |
+| A7 | BGE-M3, original + tradução | 0,237 | 0,464 | 0,571 | 0,708 | +0,380 |
+| C3 | RRF de C1 e C2 | 0,107 | 0,473 | 0,698 | 0,813 | +0,580 |
+| C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,335 | 0,589 | 0,689 | 0,814 | +0,385 |
 
 **EN** (dev): limites dos quartis 0,15; 0,29; 0,50; sobreposição mediana 0,29; afirmações por quartil 987; 973; 1 061; 884.
 
-| Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
-|---|---:|---:|---:|---:|---:|
-| A1 — BM25, afirmação original | 0,046 | 0,356 | 0,719 | 0,957 | +0,747 |
-| A5 — BM25, afirmação traduzida para inglês | 0,046 | 0,356 | 0,719 | 0,957 | +0,747 |
-| A4 — BGE-M3, afirmação original | 0,152 | 0,446 | 0,665 | 0,794 | +0,535 |
-| A7 — BGE-M3, original + tradução | 0,152 | 0,446 | 0,665 | 0,794 | +0,535 |
-| C3 — RRF de C1 e C2 | 0,094 | 0,479 | 0,759 | 0,893 | +0,667 |
-| C5 — C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,235 | 0,598 | 0,771 | 0,879 | +0,539 |
+| ID | Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
+|---|---|---:|---:|---:|---:|---:|
+| A1 | BM25, afirmação original | 0,046 | 0,356 | 0,719 | 0,957 | +0,747 |
+| A5 | BM25, afirmação traduzida para inglês | 0,046 | 0,356 | 0,719 | 0,957 | +0,747 |
+| A4 | BGE-M3, afirmação original | 0,152 | 0,446 | 0,665 | 0,794 | +0,535 |
+| A7 | BGE-M3, original + tradução | 0,152 | 0,446 | 0,665 | 0,794 | +0,535 |
+| C3 | RRF de C1 e C2 | 0,094 | 0,479 | 0,759 | 0,893 | +0,667 |
+| C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,235 | 0,598 | 0,771 | 0,879 | +0,539 |
 
 **DE** (dev): limites dos quartis 0,12; 0,23; 0,35; sobreposição mediana 0,23; afirmações por quartil 101; 95; 94; 96.
 
-| Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
-|---|---:|---:|---:|---:|---:|
-| A1 — BM25, afirmação original | 0,139 | 0,065 | 0,136 | 0,282 | +0,203 |
-| A5 — BM25, afirmação traduzida para inglês | 0,020 | 0,165 | 0,414 | 0,792 | +0,700 |
-| A4 — BGE-M3, afirmação original | 0,281 | 0,337 | 0,385 | 0,592 | +0,297 |
-| A7 — BGE-M3, original + tradução | 0,291 | 0,383 | 0,391 | 0,623 | +0,302 |
-| C3 — RRF de C1 e C2 | 0,055 | 0,305 | 0,512 | 0,768 | +0,635 |
-| C5 — C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,347 | 0,401 | 0,562 | 0,719 | +0,354 |
+| ID | Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
+|---|---|---:|---:|---:|---:|---:|
+| A1 | BM25, afirmação original | 0,139 | 0,065 | 0,136 | 0,282 | +0,203 |
+| A5 | BM25, afirmação traduzida para inglês | 0,020 | 0,165 | 0,414 | 0,792 | +0,700 |
+| A4 | BGE-M3, afirmação original | 0,281 | 0,337 | 0,385 | 0,592 | +0,297 |
+| A7 | BGE-M3, original + tradução | 0,291 | 0,383 | 0,391 | 0,623 | +0,302 |
+| C3 | RRF de C1 e C2 | 0,055 | 0,305 | 0,512 | 0,768 | +0,635 |
+| C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,347 | 0,401 | 0,562 | 0,719 | +0,354 |
 
 **FR** (dev): limites dos quartis 0,16; 0,29; 0,45; sobreposição mediana 0,29; afirmações por quartil 180; 175; 172; 175.
 
-| Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
-|---|---:|---:|---:|---:|---:|
-| A1 — BM25, afirmação original | 0,088 | 0,151 | 0,208 | 0,395 | +0,319 |
-| A5 — BM25, afirmação traduzida para inglês | 0,072 | 0,360 | 0,646 | 0,881 | +0,688 |
-| A4 — BGE-M3, afirmação original | 0,214 | 0,483 | 0,603 | 0,782 | +0,457 |
-| A7 — BGE-M3, original + tradução | 0,226 | 0,491 | 0,630 | 0,785 | +0,456 |
-| C3 — RRF de C1 e C2 | 0,159 | 0,487 | 0,725 | 0,876 | +0,613 |
-| C5 — C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,395 | 0,620 | 0,765 | 0,862 | +0,406 |
+| ID | Sistema | Q1 (menor sobreposição) | Q2 | Q3 | Q4 (maior sobreposição) | ρ de Spearman |
+|---|---|---:|---:|---:|---:|---:|
+| A1 | BM25, afirmação original | 0,088 | 0,151 | 0,208 | 0,395 | +0,319 |
+| A5 | BM25, afirmação traduzida para inglês | 0,072 | 0,360 | 0,646 | 0,881 | +0,688 |
+| A4 | BGE-M3, afirmação original | 0,214 | 0,483 | 0,603 | 0,782 | +0,457 |
+| A7 | BGE-M3, original + tradução | 0,226 | 0,491 | 0,630 | 0,785 | +0,456 |
+| C3 | RRF de C1 e C2 | 0,159 | 0,487 | 0,725 | 0,876 | +0,613 |
+| C5 | C3 + Qwen3-Reranker-0.6B, consulta bilingue | 0,395 | 0,620 | 0,765 | 0,862 | +0,406 |
 
-Conclusões (teste, inglês):
-- **O BM25 depende muito mais da sobreposição do que o BGE-M3.**
-  - O BM25 vai de 0,044 no quartil mais baixo a 0,934 no mais alto (ρ = +0,747).
-  - O BGE-M3 vai de 0,146 a 0,796 (ρ = +0,546).
-  - A recuperação densa ganha quando a sobreposição é baixa, e o BM25 quando é alta.
-- **O Qwen3 (C5) ganha mais onde a sobreposição é baixa**: 0,227 no quartil mais baixo, contra 0,104 do C3.
-  - No quartil mais alto, o C5 (0,855) fica abaixo do C3 (0,890) e do BM25 sozinho (0,934).
-- O alemão e o francês seguem o mesmo padrão, com o BM25 traduzido (A5).
+Em inglês, no teste, o BM25 depende muito mais da sobreposição do que o BGE-M3. Vai de 0,044 no quartil mais baixo a 0,934 no mais alto (ρ = +0,747), enquanto o BGE-M3 vai de 0,146 a 0,796 (ρ = +0,546). Quando a sobreposição é baixa ganha a recuperação densa, e quando é alta ganha o BM25.
+
+O Qwen3 (C5) ganha sobretudo onde a sobreposição é baixa, com 0,227 no quartil mais baixo contra 0,104 do C3. No quartil mais alto fica abaixo do C3 (0,855 contra 0,890) e até do BM25 sozinho (0,934). O alemão e o francês seguem o mesmo padrão, com o BM25 traduzido (A5).
 
 ### 6.3 Complementaridade dos dois sistemas da primeira fase
 
-**C1 vs. C2** (teste): afirmações com o artigo certo no top 5 dos dois sistemas, de um só, ou de nenhum; o oráculo fica com o melhor dos dois em cada afirmação.
+Cada tabela conta as afirmações com o artigo certo no top 5 dos dois sistemas, de um só ou de nenhum. O oráculo fica com o melhor dos dois em cada afirmação.
+
+**C1 vs. C2** (teste)
 
 | Idioma | ambos | só C1 | só C2 | nenhum | MRR@5 C1 | MRR@5 C2 | MRR@5 do oráculo |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -456,7 +460,7 @@ Conclusões (teste, inglês):
 | de | 313 | 74 | 152 | 337 | 0,3529 | 0,4258 | 0,5120 |
 | fr | 559 | 126 | 155 | 380 | 0,4701 | 0,4904 | 0,6007 |
 
-**A1 vs. A4** (teste): afirmações com o artigo certo no top 5 dos dois sistemas, de um só, ou de nenhum; o oráculo fica com o melhor dos dois em cada afirmação.
+**A1 vs. A4** (teste)
 
 | Idioma | ambos | só A1 | só A4 | nenhum | MRR@5 A1 | MRR@5 A4 | MRR@5 do oráculo |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -464,7 +468,7 @@ Conclusões (teste, inglês):
 | de | 142 | 19 | 311 | 404 | 0,1471 | 0,4092 | 0,4313 |
 | fr | 291 | 29 | 412 | 488 | 0,2050 | 0,4772 | 0,5029 |
 
-**C3 vs. C5** (teste): afirmações com o artigo certo no top 5 dos dois sistemas, de um só, ou de nenhum; o oráculo fica com o melhor dos dois em cada afirmação.
+**C3 vs. C5** (teste)
 
 | Idioma | ambos | só C3 | só C5 | nenhum | MRR@5 C3 | MRR@5 C5 | MRR@5 do oráculo |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -472,7 +476,7 @@ Conclusões (teste, inglês):
 | de | 436 | 42 | 141 | 257 | 0,4388 | 0,5349 | 0,6008 |
 | fr | 702 | 44 | 156 | 318 | 0,5173 | 0,6027 | 0,6530 |
 
-**C1 vs. C2** (dev): afirmações com o artigo certo no top 5 dos dois sistemas, de um só, ou de nenhum; o oráculo fica com o melhor dos dois em cada afirmação.
+**C1 vs. C2** (dev)
 
 | Idioma | ambos | só C1 | só C2 | nenhum | MRR@5 C1 | MRR@5 C2 | MRR@5 do oráculo |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -480,7 +484,7 @@ Conclusões (teste, inglês):
 | de | 131 | 30 | 65 | 160 | 0,3437 | 0,4204 | 0,5015 |
 | fr | 346 | 64 | 88 | 204 | 0,4860 | 0,5303 | 0,6220 |
 
-**A1 vs. A4** (dev): afirmações com o artigo certo no top 5 dos dois sistemas, de um só, ou de nenhum; o oráculo fica com o melhor dos dois em cada afirmação.
+**A1 vs. A4** (dev)
 
 | Idioma | ambos | só A1 | só A4 | nenhum | MRR@5 A1 | MRR@5 A4 | MRR@5 do oráculo |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -488,7 +492,7 @@ Conclusões (teste, inglês):
 | de | 68 | 6 | 118 | 194 | 0,1557 | 0,3974 | 0,4120 |
 | fr | 168 | 24 | 265 | 245 | 0,2097 | 0,5181 | 0,5479 |
 
-**C3 vs. C5** (dev): afirmações com o artigo certo no top 5 dos dois sistemas, de um só, ou de nenhum; o oráculo fica com o melhor dos dois em cada afirmação.
+**C3 vs. C5** (dev)
 
 | Idioma | ambos | só C3 | só C5 | nenhum | MRR@5 C3 | MRR@5 C5 | MRR@5 do oráculo |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -496,27 +500,26 @@ Conclusões (teste, inglês):
 | de | 177 | 20 | 59 | 130 | 0,4053 | 0,5051 | 0,5605 |
 | fr | 431 | 27 | 102 | 142 | 0,5581 | 0,6579 | 0,7123 |
 
-- **O BM25 e o BGE-M3 acertam em afirmações diferentes.**
-  - Nas afirmações inglesas do teste, 600 têm o artigo certo só no top 5 do BM25, e 544 só no do BGE-M3.
-  - Escolher o melhor dos dois em cada afirmação daria 0,6019. O RRF (C3) chega a 0,5448, mais do que qualquer das suas entradas.
-- **O Qwen3 também perde algumas afirmações.** Traz o artigo certo para o top 5 em muitas afirmações que o C3 falhava, mas tira-o de lá noutras. Em inglês, no teste, 565 afirmações são encontradas só pelo C5 e 228 só pelo C3.
+O BM25 e o BGE-M3 acertam em afirmações diferentes. Nas afirmações inglesas do teste, 600 têm o artigo certo só no top 5 do BM25 e 544 só no do BGE-M3. Se fosse possível escolher o melhor dos dois em cada afirmação, o MRR@5 seria 0,6019. O RRF (C3) chega a 0,5448, mais do que qualquer das suas entradas.
+
+O Qwen3 também perde algumas. Traz o artigo certo para o top 5 em muitas afirmações que o C3 falhava, mas tira-o de lá noutras, e em inglês, no teste, 565 afirmações são encontradas só pelo C5 e 228 só pelo C3.
 
 ## 7. PI2: metadados e @menções
 
 ### 7.1 Quantas afirmações têm uma pista
 
-Uma afirmação **nomeia a revista** se contiver qualquer um destes:
+Considerámos que uma afirmação menciona a revista quando contém um dos seguintes elementos:
 - o nome completo da revista, em maiúsculas ou minúsculas
 - a sigla das suas palavras, como NEJM ou PNAS
 - uma sigla que faça parte do nome, como BMJ ou JAMA
 - um nome de uma só palavra, escrito exatamente assim, como Science ou medRxiv
 
-Uma afirmação **nomeia um autor ou uma instituição** se contiver uma palavra com maiúscula inicial que cumpra as três condições:
+Menciona um autor ou uma instituição quando contém uma palavra com maiúscula inicial que cumpra as três condições:
 - aparece no campo dos autores do artigo certo
 - é rara nos títulos e resumos (menos de 0,5% dos artigos)
 - não é uma palavra comum a muitas afiliações, como University (menos de 5% dos campos de autores)
 
-As duas regras são heurísticas. Testes: `test_venue_names_and_acronyms`, `test_no_match_inside_words_or_on_common_words` e `test_author_cue_needs_a_rare_word_of_the_authors_field`.
+As duas regras são heurísticas.
 
 | Split | Idioma | Afirmações | Nomeia a revista | Nomeia a revista (@menções mantidas) | Nomeia autor/instituição | Nomeia autor/instituição (@menções mantidas) |
 |---|---|---:|---:|---:|---:|---:|
@@ -529,7 +532,7 @@ As duas regras são heurísticas. Testes: `test_venue_names_and_acronyms`, `test
 | teste | fr | 1 220 | 82 (6,7%) | 97 (8,0%) | 139 (11,4%) | 145 (11,9%) |
 | teste | **todos** | 8 172 | 703 (8,6%) | 999 (12,2%) | 689 (8,4%) | 782 (9,6%) |
 
-Manter as @menções como palavras acrescenta muitas pistas de revista, porque menções como `@TheLancet` nomeiam revistas. Acrescenta poucas pistas de autores.
+Manter as @menções como palavras acrescenta muitas pistas de revista, porque menções como `@TheLancet` são nomes de revistas. Acrescenta poucas pistas de autores.
 
 ### 7.2 Efeito de cada alteração, com intervalos a 95%
 
@@ -537,64 +540,56 @@ Cada linha é a variação do MRR@5 oficial face ao mesmo sistema sem a alteraç
 
 | Alteração | BM25: sistemas | BM25 dev: Δ [IC 95%] | BM25 teste: Δ [IC 95%] | BGE-M3: sistemas | BGE-M3 dev: Δ [IC 95%] | BGE-M3 teste: Δ [IC 95%] |
 |---|---|---:|---:|---|---:|---:|
-| + autores | B2 vs. B1 | −0,0103 [−0,0188; −0,0011] | −0,0201 [−0,0271; −0,0129] | B2-bge vs. B1-bge | +0,0029 [−0,0051; +0,0107] | +0,0097 [+0,0046; +0,0148] |
-| + revista | B3 vs. B1 | +0,0052 [+0,0024; +0,0083] | +0,0050 [+0,0031; +0,0071] | B3-bge vs. B1-bge | −0,0009 [−0,0050; +0,0032] | +0,0021 [−0,0006; +0,0049] |
-| + autores + revista | B4 vs. B1 | −0,0053 [−0,0141; +0,0042] | −0,0161 [−0,0231; −0,0089] | B4-bge vs. B1-bge | +0,0036 [−0,0041; +0,0113] | +0,0100 [+0,0050; +0,0149] |
-| + autores, com as afirmações de C1/C2 | B2t vs. C1 | −0,0175 [−0,0291; −0,0062] | −0,0146 [−0,0237; −0,0051] | B2t-bge vs. C2 | +0,0040 [−0,0026; +0,0106] | +0,0112 [+0,0061; +0,0163] |
-| + revista, com as afirmações de C1/C2 | B3t vs. C1 | +0,0087 [+0,0049; +0,0128] | +0,0066 [+0,0043; +0,0091] | B3t-bge vs. C2 | +0,0004 [−0,0032; +0,0043] | +0,0026 [−0,0006; +0,0055] |
-| + autores + revista, com as afirmações de C1/C2 | B4t vs. C1 | −0,0102 [−0,0219; +0,0014] | −0,0102 [−0,0192; −0,0005] | B4t-bge vs. C2 | +0,0042 [−0,0021; +0,0107] | +0,0109 [+0,0057; +0,0159] |
-| @menções mantidas (título + resumo) | B1m vs. B1 | −0,0006 [−0,0013; +0,0002] | +0,0002 [−0,0005; +0,0011] | B1m-bge vs. B1-bge | −0,0033 [−0,0061; −0,0011] | +0,0007 [−0,0011; +0,0024] |
-| @menções mantidas (+ autores + revista) | B4m vs. B4 | +0,0025 [+0,0010; +0,0040] | +0,0040 [+0,0023; +0,0057] | B4m-bge vs. B4-bge | −0,0017 [−0,0043; +0,0005] | +0,0016 [−0,0002; +0,0035] |
+| + autores | B2 vs. B1 | -0,0103 [-0,0188; -0,0011] | -0,0201 [-0,0271; -0,0129] | B2-bge vs. B1-bge | +0,0029 [-0,0051; +0,0107] | +0,0097 [+0,0046; +0,0148] |
+| + revista | B3 vs. B1 | +0,0052 [+0,0024; +0,0083] | +0,0050 [+0,0031; +0,0071] | B3-bge vs. B1-bge | -0,0009 [-0,0050; +0,0032] | +0,0021 [-0,0006; +0,0049] |
+| + autores + revista | B4 vs. B1 | -0,0053 [-0,0141; +0,0042] | -0,0161 [-0,0231; -0,0089] | B4-bge vs. B1-bge | +0,0036 [-0,0041; +0,0113] | +0,0100 [+0,0050; +0,0149] |
+| + autores, com as afirmações de C1/C2 | B2t vs. C1 | -0,0175 [-0,0291; -0,0062] | -0,0146 [-0,0237; -0,0051] | B2t-bge vs. C2 | +0,0040 [-0,0026; +0,0106] | +0,0112 [+0,0061; +0,0163] |
+| + revista, com as afirmações de C1/C2 | B3t vs. C1 | +0,0087 [+0,0049; +0,0128] | +0,0066 [+0,0043; +0,0091] | B3t-bge vs. C2 | +0,0004 [-0,0032; +0,0043] | +0,0026 [-0,0006; +0,0055] |
+| + autores + revista, com as afirmações de C1/C2 | B4t vs. C1 | -0,0102 [-0,0219; +0,0014] | -0,0102 [-0,0192; -0,0005] | B4t-bge vs. C2 | +0,0042 [-0,0021; +0,0107] | +0,0109 [+0,0057; +0,0159] |
+| @menções mantidas (título + resumo) | B1m vs. B1 | -0,0006 [-0,0013; +0,0002] | +0,0002 [-0,0005; +0,0011] | B1m-bge vs. B1-bge | -0,0033 [-0,0061; -0,0011] | +0,0007 [-0,0011; +0,0024] |
+| @menções mantidas (+ autores + revista) | B4m vs. B4 | +0,0025 [+0,0010; +0,0040] | +0,0040 [+0,0023; +0,0057] | B4m-bge vs. B4-bge | -0,0017 [-0,0043; +0,0005] | +0,0016 [-0,0002; +0,0035] |
 
 ### 7.3 Truncagem a 512 tokens (BGE-M3)
 
-Estes valores cobrem a coleção inteira, por isso são iguais nos dois splits. Os tokens são contados com o tokenizador do BGE-M3, que deixa 510 tokens para o texto.
+Estes valores cobrem a coleção inteira, logo são iguais nos dois splits. Os tokens são contados com o tokenizador do BGE-M3, que deixa 510 tokens para o texto.
 
 | Texto do artigo | Campos | Mediana de tokens | Artigos com mais de 512 tokens | Autores nunca lidos | Revista nunca lida |
 |---|---|---:|---:|---:|---:|
-| B1 | título + resumo | 334 | 19,8% | – | – |
-| B2 | título + resumo + autores | 589 | 58,4% | 20,0% | – |
-| B3 | título + resumo + revista | 340 | 20,6% | – | – |
-| B4 | título + resumo + autores + revista | 595 | 59,1% | – | 58,5% |
+| B1 | título + resumo | 334 | 19,8% | - | - |
+| B2 | título + resumo + autores | 589 | 58,4% | 20,0% | - |
+| B3 | título + resumo + revista | 340 | 20,6% | - | - |
+| B4 | título + resumo + autores + revista | 595 | 59,1% | - | 58,5% |
 
-- 20% dos artigos já enchem os 512 tokens com o título + resumo, por isso o BGE-M3 nunca lê os seus autores no B2.
-- O B4 põe a revista no fim, por isso o BGE-M3 nunca a lê em 58,5% dos artigos.
-- O BM25 lê o texto inteiro, por isso vê todos os campos.
+Em 20% dos artigos o título + resumo já enche os 512 tokens, e nesses o BGE-M3 nunca chega aos autores do B2. A revista vai no fim do texto do B4 e o BGE-M3 não a lê em 58,5% dos artigos. O BM25 não tem este limite, porque lê o texto inteiro.
 
 ### 7.4 Conclusões
 
-- **Autores.**
-  - Prejudicam o BM25: −0,0201 no teste, o que é significativo, e −0,0103 no dev, o que deixa de ser significativo depois da correção de Holm.
-  - Com as afirmações traduzidas, a perda é significativa nos dois splits: −0,0146 no teste e −0,0175 no dev.
-  - A razão provável é o campo dos autores ser longo e cheio de nomes e de palavras de instituições que também coincidem com afirmações sem relação com o artigo.
-  - Ajudam um pouco o BGE-M3: +0,0097 no teste, o que é significativo. No dev o efeito tem o mesmo sinal, mas não é significativo.
-- **Revista.** Ajuda um pouco o BM25: +0,0050 no teste e +0,0052 no dev, significativo nos dois. Com as afirmações traduzidas, o ganho é +0,0066. No BGE-M3, o efeito da revista não é significativo.
-- **Os ganhos vêm das afirmações que têm uma pista** (teste, todos os idiomas juntos; o apêndice E tem cada idioma):
-  - Nas afirmações que nomeiam a revista, o BM25 com as afirmações traduzidas tem 0,6241 com o campo da revista (B3t), contra 0,5579 sem ele (C1). Nas outras afirmações os dois ficam quase iguais: 0,4805 e 0,4794.
-  - Nas afirmações que nomeiam um autor ou uma instituição, o BGE-M3 tem 0,6507 com o campo dos autores e 0,6187 sem ele.
-  - Estas afirmações são poucas: 703 de 8 172 (8,6%) nomeiam a revista e 689 de 8 172 (8,4%) um autor ou uma instituição. Isso limita o que os metadados podem acrescentar no total.
-- **Manter as @menções como palavras** ajuda um pouco o BM25 quando o texto do artigo tem metadados.
-  - No teste, B2m, B3m e B4m são todos significativos; B4m vs. B4 é +0,0040.
-  - No dev, só o B4m é significativo (+0,0025).
-  - O BM25 sobre título + resumo, e todas as variantes do BGE-M3, não mostram nenhuma mudança significativa.
-- **Splits.** O dev e o teste concordam na direção de todos os efeitos significativos. Alguns efeitos só são significativos no teste, que tem mais 64% de afirmações.
-- **Veredicto.** No dev, que é onde o sistema é escolhido, nenhuma alteração de metadados compensa:
-  - Nenhuma é significativa no BGE-M3.
-  - Os ganhos do BM25 ficam abaixo de 0,01.
+Os autores prejudicam o BM25, com -0,0201 no teste, o que é significativo, e -0,0103 no dev, que deixa de ser significativo depois da correção de Holm. Com as afirmações traduzidas, a perda é significativa nos dois splits (-0,0146 no teste e -0,0175 no dev). A razão provável é o campo dos autores ser longo e cheio de nomes e de palavras de instituições que também coincidem com afirmações sem relação com o artigo. No BGE-M3, os autores ajudam um pouco, com +0,0097 no teste, o que é significativo. No dev o efeito tem o mesmo sinal, mas não é significativo.
 
-  Por isso o C1 e o C2 ficam com título + resumo, como fixado depois do bloco A.
+A revista ajuda um pouco o BM25, +0,0050 no teste e +0,0052 no dev, significativo nos dois. Com as afirmações traduzidas, o ganho é +0,0066. No BGE-M3, o efeito da revista não é significativo.
+
+Os ganhos vêm das afirmações que têm uma pista. Os valores abaixo são do teste, com os idiomas juntos (o apêndice E separa-os):
+- Nas afirmações que mencionam a revista, o BM25 com as afirmações traduzidas tem 0,6241 com o campo da revista (B3t), contra 0,5579 sem ele (C1). Nas outras afirmações os dois ficam quase iguais, com 0,4805 e 0,4794.
+- Nas afirmações que mencionam um autor ou uma instituição, o BGE-M3 tem 0,6507 com o campo dos autores e 0,6187 sem ele.
+- Estas afirmações são poucas, 703 de 8 172 (8,6%) com a revista e 689 de 8 172 (8,4%) com um autor ou uma instituição, o que limita o que os metadados podem acrescentar no total.
+
+Manter as @menções como palavras ajuda um pouco o BM25 quando o texto do artigo tem metadados. No teste, B2m, B3m e B4m são todos significativos (B4m vs. B4 é +0,0040), e no dev só o B4m o é (+0,0025). O BM25 sobre título + resumo e todas as variantes do BGE-M3 não mostram nenhuma mudança significativa.
+
+O dev e o teste concordam na direção de todos os efeitos significativos. Alguns só são significativos no teste, que tem mais 64% de afirmações.
+
+No dev, que é onde o sistema é escolhido, nenhuma alteração de metadados compensa: nenhuma é significativa no BGE-M3, e os ganhos do BM25 ficam abaixo de 0,01. Daí que o C1 e o C2 tenham ficado com título + resumo, como fixado depois do bloco A.
 
 ## 8. PI3: fusão e reordenação
 
 ### 8.1 Fusão
 
-O RRF é melhor do que as suas duas entradas, nos dois splits. No teste ganha +0,0564 sobre o C1 e +0,0315 sobre o C2; no dev, +0,0576 e +0,0181.
+O RRF é melhor do que as suas duas entradas, nos dois splits. No teste ganha +0,0564 sobre o C1 e +0,0315 sobre o C2. No dev, ganha +0,0576 e +0,0181.
 
-A fusão também põe mais artigos certos entre os 100 candidatos. No teste, o Recall@100 é 0,832 no C3, contra 0,738 no C1 e 0,813 no C2. É o teto de qualquer reranker: o artigo certo de 1 349 afirmações do teste não está entre os candidatos.
+A fusão também põe mais artigos certos entre os 100 candidatos. No teste, o Recall@100 é 0,832 no C3, contra 0,738 no C1 e 0,813 no C2. Esse Recall@100 é o teto de qualquer reranker, porque em 1 349 afirmações do teste o artigo certo não está entre os candidatos.
 
 ### 8.2 Recall@k (média dos idiomas)
 
-C1–C3 são rankings da primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, por isso o seu Recall@100 é igual ao de C3. O apêndice C dá cada idioma.
+C1-C3 são rankings da primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, e o seu Recall@100 é igual ao de C3. O apêndice C tem os valores de cada idioma.
 
 Teste:
 
@@ -624,20 +619,20 @@ Dev:
 
 MRR@5 de cada reranker menos o de C3:
 
-| Split | Idioma | C3 | C4 − C3 | C4-en − C3 | C5 − C3 | C5-en − C3 |
+| Split | Idioma | C3 | C4 - C3 | C4-en - C3 | C5 - C3 | C5-en - C3 |
 |---|---|---:|---:|---:|---:|---:|
 | dev | en | 0,5515 | +0,0082 | +0,0082 | +0,0650 | +0,0650 |
-| dev | de | 0,4053 | −0,1069 | +0,0643 | +0,0998 | +0,1028 |
-| dev | fr | 0,5581 | −0,1751 | +0,0355 | +0,0998 | +0,0786 |
-| dev | **média** | 0,5050 | −0,0913 | +0,0360 | +0,0882 | +0,0821 |
+| dev | de | 0,4053 | -0,1069 | +0,0643 | +0,0998 | +0,1028 |
+| dev | fr | 0,5581 | -0,1751 | +0,0355 | +0,0998 | +0,0786 |
+| dev | **média** | 0,5050 | -0,0913 | +0,0360 | +0,0882 | +0,0821 |
 | teste | en | 0,5448 | +0,0127 | +0,0127 | +0,0473 | +0,0473 |
-| teste | de | 0,4388 | −0,1123 | +0,0636 | +0,0961 | +0,1023 |
-| teste | fr | 0,5173 | −0,1218 | +0,0607 | +0,0854 | +0,0856 |
-| teste | **média** | 0,5003 | −0,0738 | +0,0457 | +0,0763 | +0,0784 |
+| teste | de | 0,4388 | -0,1123 | +0,0636 | +0,0961 | +0,1023 |
+| teste | fr | 0,5173 | -0,1218 | +0,0607 | +0,0854 | +0,0856 |
+| teste | **média** | 0,5003 | -0,0738 | +0,0457 | +0,0763 | +0,0784 |
 
-- **O Qwen3 (C5)** melhora todos os idiomas nos dois splits, sobretudo o alemão e o francês.
-- **O bge-reranker com a consulta bilingue (C4)** ganha um pouco em inglês e perde 0,11–0,18 em alemão e francês.
-- **O bge-reranker com a consulta em inglês (C4-en)** melhora todos os idiomas, mas menos do que o Qwen3.
+- O Qwen3 (C5) melhora todos os idiomas nos dois splits, sobretudo o alemão e o francês.
+- O bge-reranker com a consulta bilingue (C4) ganha um pouco em inglês e perde 0,11 a 0,18 em alemão e francês.
+- O bge-reranker com a consulta em inglês (C4-en) melhora todos os idiomas, mas menos do que o Qwen3.
 
 ### 8.4 Idioma da consulta: bilingue vs. só inglês
 
@@ -645,18 +640,18 @@ MRR@5 de cada reranker menos o de C3:
 |---|---|---:|---:|---:|---:|---:|---:|
 | dev | en | 0,5597 | 0,5597 | 0,0000 | 0,6165 | 0,6165 | 0,0000 |
 | dev | de | 0,2984 | 0,4696 | +0,1712 | 0,5051 | 0,5081 | +0,0029 |
-| dev | fr | 0,3830 | 0,5936 | +0,2106 | 0,6579 | 0,6367 | −0,0212 |
-| dev | **média** | 0,4137 | 0,5410 | +0,1273 | 0,5932 | 0,5871 | −0,0061 |
+| dev | fr | 0,3830 | 0,5936 | +0,2106 | 0,6579 | 0,6367 | -0,0212 |
+| dev | **média** | 0,4137 | 0,5410 | +0,1273 | 0,5932 | 0,5871 | -0,0061 |
 | teste | en | 0,5575 | 0,5575 | 0,0000 | 0,5921 | 0,5921 | 0,0000 |
 | teste | de | 0,3265 | 0,5024 | +0,1759 | 0,5349 | 0,5411 | +0,0062 |
 | teste | fr | 0,3956 | 0,5780 | +0,1824 | 0,6027 | 0,6030 | +0,0002 |
 | teste | **média** | 0,4265 | 0,5460 | +0,1194 | 0,5766 | 0,5787 | +0,0021 |
 
-- Em inglês a consulta é a mesma, por isso Δ = 0.
-- **bge-reranker-v2-m3:** uma consulta só em inglês ganha +0,1759 em alemão e +0,1824 em francês no teste (+0,1712 e +0,2106 no dev).
-- **Qwen3:** o idioma da consulta não faz uma diferença significativa.
+- Em inglês a consulta é a mesma e Δ = 0.
+- No bge-reranker-v2-m3, uma consulta só em inglês ganha +0,1759 em alemão e +0,1824 em francês no teste (+0,1712 e +0,2106 no dev).
+- No Qwen3, o idioma da consulta não faz uma diferença significativa.
 
-A experiência C4-en foi desenhada no dev depois de o C4 falhar, por isso o seu resultado no dev é exploratório; a corrida no teste é a confirmação.
+A experiência C4-en foi desenhada no dev depois de o C4 falhar, pelo que o seu resultado no dev é exploratório e o do teste serve de confirmação.
 
 ### 8.5 Afirmações que um reranker melhora, deixa iguais ou piora
 
@@ -691,7 +686,7 @@ RR de cada afirmação depois da reordenação, comparado com o RR em C3:
 
 ### 8.6 Porque é que o artigo certo fica de fora
 
-| Split | Reranker | Artigo certo fora do top 5 | …porque está fora dos 100 candidatos de C3 | …embora esteja entre eles |
+| Split | Reranker | Artigo certo fora do top 5 | Fora dos 100 candidatos de C3 | Entre os candidatos, abaixo do 5.º lugar |
 |---|---|---:|---:|---:|
 | dev | C4 | 1 897 | 830 | 1 067 |
 | dev | C4-en | 1 748 | 830 | 918 |
@@ -702,13 +697,9 @@ RR de cada afirmação depois da reordenação, comparado com o RR em C3:
 | teste | C5 | 2 489 | 1 349 | 1 140 |
 | teste | C5-en | 2 497 | 1 349 | 1 148 |
 
-- No teste, o C5 deixa o artigo certo fora do top 5 em 2 489 afirmações.
-  - Em 1 349 delas, o artigo certo não está entre os 100 candidatos de C3, por isso nenhum reranker o podia ter encontrado.
-  - As outras 1 140 são erros da reordenação.
-- A primeira fase é agora a maior fonte de erros do melhor sistema.
-- As matrizes de transição (apêndice D) mostram para onde vai o artigo certo.
-  - Por exemplo, no teste o C4 empurra 217 artigos certos da posição 1 em C3 para as posições 6–20, e 66 para as posições 21–100.
-  - O C5 tira 92 artigos certos da posição 1 para as posições 6–20, e 13 para as posições 21–100.
+No teste, o C5 deixa o artigo certo fora do top 5 em 2 489 afirmações. Em 1 349 delas o artigo certo nem está entre os 100 candidatos de C3, e nenhum reranker o podia ter encontrado. As outras 1 140 são erros da reordenação. A maior fonte de erros do melhor sistema passou a ser a primeira fase.
+
+As matrizes de transição (apêndice D) mostram para onde vai o artigo certo. No teste, por exemplo, o C4 empurra 217 artigos certos da posição 1 em C3 para as posições 6-20 e 66 para as posições 21-100. O C5 faz o mesmo a menos artigos, 92 para 6-20 e 13 para 21-100.
 
 ## 9. Posição no leaderboard
 
@@ -716,8 +707,8 @@ O leaderboard oficial é a tabela "evaluation phase", com 37 equipas, em <https:
 
 | Sistema | Média | Posição pela média | De (posição) | En (posição) | Fr (posição) | Equipa logo acima | Equipa logo abaixo |
 |---|---:|---:|---|---|---|---|---|
+| C9 | 0,6048 | 13.ª | 0,5674 (13.ª) | 0,6203 (14.ª) | 0,6268 (14.ª) | varytrieval (0,6388) | FELLA (0,5961) |
 | C5 | 0,5766 | 16.ª | 0,5349 (17.ª) | 0,5921 (19.ª) | 0,6027 (17.ª) | BoPC (0,5940) | Cobalt (0,5746) |
-| C9 | 0,6048 | 13.ª | 0,5674 | 0,6203 | 0,6268 | varytrieval (0,6388) | FELLA (0,5961) |
 | C5-en | 0,5787 | 16.ª | 0,5411 (16.ª) | 0,5921 (19.ª) | 0,6030 (17.ª) | BoPC (0,5940) | Cobalt (0,5746) |
 | C4-en | 0,5460 | 20.ª | 0,5024 (18.ª) | 0,5575 (24.ª) | 0,5780 (19.ª) | Os reis da bola (0,5501) | NEXA (0,5435) |
 | C3 | 0,5003 | 26.ª | 0,4388 (28.ª) | 0,5448 (27.ª) | 0,5173 (31.ª) | AIR-M3-G1 (0,5062) | DELL (0,5000) |
@@ -727,296 +718,101 @@ O leaderboard oficial é a tabela "evaluation phase", com 37 equipas, em <https:
 | A1 | 0,2869 | 35.ª | 0,1471 (35.ª) | 0,5086 (32.ª) | 0,2050 (35.ª) | SINAI-UGPLN (0,4328) | CLaC@CT (0,2401) |
 
 - A média do leaderboard é a média simples de De, En e Fr, como a nossa.
-- As equipas submeteram durante a campanha, sem as etiquetas do teste. Nós avaliámos depois de as etiquetas serem publicadas, mas não escolhemos nada no teste. A posição é indicativa, não um resultado oficial.
-- O C5 é o sistema confirmado no teste. O C5-en tem mais 0,002 no teste, mas não foi o sistema escolhido no dev, e a diferença não é significativa.
-- O C9, medido depois com pesos fixados no dev, tem 0,6048 no teste e ficaria em 13.º. O C6, o C7 e o C8 não entram nesta tabela: só foram corridos no dev. A secção 16 tem os números.
+- As equipas submeteram durante a campanha, sem as etiquetas do teste. Nós avaliámos depois de as etiquetas serem publicadas, mas não escolhemos nada no teste. A posição serve apenas de indicação.
+- O C5 é o sistema escolhido no dev entre as configurações planeadas. O C5-en tem mais 0,002 no teste, mas não foi o sistema escolhido no dev, e a diferença não é significativa.
+- O C9 foi corrido depois, com pesos fixados no dev. Tem 0,6048 no teste e ficaria na 13.ª posição.
+- O C6, o C7 e o C8 não entram nesta tabela, porque só foram corridos no dev. A estimativa para o teste do C6 daria a 9.ª posição (8.ª a 13.ª), a do C8 a 13.ª e a do C7 a 16.ª (secção 10.2).
 - Uma submissão tardia (AKSH, 0,5200), feita antes da publicação das etiquetas, aparece à parte em [paper/leaderboard.md](paper/leaderboard.md) e não entra nesta classificação.
 
-## 10. Efeito das correções da auditoria (antes vs. depois)
+## 10. Variantes C6-C9
 
-O commit `5fd9920` só tinha resultados do dev, de 20 experiências. Esta tabela compara-os com os resultados do dev do código corrigido.
-- "Afirmações melhores" e "Afirmações piores" contam as afirmações cujo RR mudou.
-- O p vem do mesmo teste de permutação emparelhado por grupos que o nosso artigo usa, sem correção de Holm.
+Corremos estas quatro variantes depois de analisar C1-C5, todas sobre os mesmos 100 candidatos da fusão C3 e sem afinar nenhum modelo. Os intervalos de confiança e os testes de permutação são calculados como nas secções 4 e 5, e a família das variantes está na secção 5.6.
 
-| ID | Antes (commit 5fd9920) | Depois | Δ média | Δ EN | Δ DE | Δ FR | Afirmações melhores | Afirmações piores | p (permutação emparelhada) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| A1 | 0,2925 | 0,2926 | +0,0001 | −0,0001 | +0,0006 | −0,0002 | 10 | 9 | 0,6384 |
-| A2 | 0,4218 | 0,4219 | +0,0001 | +0,0004 | 0,0000 | −0,0002 | 8 | 10 | 0,6946 |
-| A3 | 0,4585 | 0,4587 | +0,0002 | 0,0000 | +0,0005 | 0,0000 | 6 | 4 | 0,5185 |
-| A4 | 0,4753 | 0,4751 | −0,0002 | +0,0001 | −0,0007 | 0,0000 | 4 | 5 | 0,4108 |
-| A5 | 0,4478 | 0,4473 | −0,0004 | −0,0001 | −0,0015 | +0,0004 | 10 | 10 | 0,5404 |
-| A6 | 0,4849 | 0,4852 | +0,0003 | +0,0001 | 0,0000 | +0,0008 | 6 | 3 | 0,1543 |
-| A7 | 0,4871 | 0,4869 | −0,0002 | +0,0001 | −0,0004 | −0,0004 | 6 | 5 | 0,5412 |
-| B1 | 0,2925 | 0,2926 | +0,0001 | −0,0001 | +0,0006 | −0,0002 | 10 | 9 | 0,6384 |
-| B1-bge | 0,4753 | 0,4751 | −0,0002 | +0,0001 | −0,0007 | 0,0000 | 4 | 5 | 0,4108 |
-| B2 | 0,2821 | 0,2823 | +0,0002 | +0,0004 | +0,0002 | −0,0001 | 10 | 12 | 0,2399 |
-| B2-bge | 0,4780 | 0,4781 | 0,0000 | +0,0003 | −0,0006 | +0,0003 | 7 | 5 | 0,9184 |
-| B3 | 0,2981 | 0,2978 | −0,0004 | 0,0000 | −0,0002 | −0,0008 | 8 | 16 | 0,2248 |
-| B3-bge | 0,4742 | 0,4742 | 0,0000 | 0,0000 | −0,0003 | +0,0002 | 4 | 6 | 0,9101 |
-| B4 | 0,2873 | 0,2873 | 0,0000 | −0,0001 | +0,0004 | −0,0004 | 10 | 12 | 0,9828 |
-| B4-bge | 0,4789 | 0,4788 | −0,0002 | +0,0001 | −0,0006 | 0,0000 | 4 | 6 | 0,4988 |
-| C1 | 0,4478 | 0,4473 | −0,0004 | −0,0001 | −0,0015 | +0,0004 | 10 | 10 | 0,5404 |
-| C2 | 0,4871 | 0,4869 | −0,0002 | +0,0001 | −0,0004 | −0,0004 | 6 | 5 | 0,5412 |
-| C3 | 0,5039 | 0,5050 | +0,0011 | −0,0012 | −0,0005 | +0,0049 | 58 | 54 | 0,4868 |
-| C4 | 0,4140 | 0,4137 | −0,0003 | +0,0003 | −0,0020 | +0,0009 | 13 | 16 | 0,6771 |
-| C5 | 0,5908 | 0,5932 | +0,0024 | +0,0051 | −0,0004 | +0,0025 | 132 | 72 | 0,1036 |
+O tempo de GPU não chegou para tudo. O reranker de 4B levou cerca de 9 horas nas 4 993 afirmações do dev, e no teste, com 8 172, seriam cerca de 17 horas e meia. O C7 e o C8, a 1024 tokens, levariam cerca de 6 horas cada um no teste. Por isso o C6, o C7 e o C8 ficaram só no dev, e no teste repetimos apenas o C9, que no dev tinha sido o melhor dos modelos de 0,6B. Os pesos do C9 foram escolhidos no dev e aplicados no teste sem nova procura.
 
-- **Primeira fase.** Nenhum sistema mudou mais de 0,0005 na média oficial, e cada um mudou o RR de menos de 25 afirmações, tudo dentro do ruído.
-  - O erro do HTML que apagava texto tocava em poucos artigos certos (1,3% das afirmações inglesas do dev).
-  - A ordem dos empates raramente decide o top 5.
-- **C3:** +0,0011. 58 afirmações melhoraram e 54 pioraram (p = 0,4868), sobretudo por causa da nova regra de desempate do RRF.
-- **C4:** −0,0003. As pontuações do bge-reranker raramente empatam, e poucas afirmações são longas o suficiente para a nova truncagem contar.
-- **C5:** +0,0024, com 132 afirmações melhores e 72 piores; a diferença não é significativa (p = 0,1036).
-  - É o efeito conjunto do log-odds em float32, da regra de desempate, da nova truncagem da afirmação e do artigo, e das novas listas de candidatos. Antes da correção, a meia precisão arredondava P(yes) para exatamente 1,0 em muitos candidatos.
-- **Conclusão:** as conclusões anteriores à auditoria mantêm-se, e os resultados vêm agora de código corrigido e reprodutível.
+### 10.1 Resultados
 
-## 11. Alterações ao repositório
+A referência no dev é o C5, 0,5932. No teste, o C5 tem 0,5766.
 
-Tudo o que se segue está na pasta de trabalho e **ainda não tem commit** (o último commit é o `5fd9920`).
+| ID | O que muda | Split | EN | DE | FR | Média | IC 95% | Δ face ao C5 | p (Holm) |
+|---|---|---|---:|---:|---:|---:|---|---:|---:|
+| C7 | Qwen3-0.6B, contexto de 1024 tokens, título + resumo | dev | 0,6248 | 0,5088 | 0,6597 | 0,5978 | [0,573; 0,625] | +0,0046 | 0,1811 |
+| C8 | C7, com revista e nomes dos autores antes do resumo | dev | 0,6445 | 0,5260 | 0,6676 | 0,6127 | [0,587; 0,637] | +0,0195 | 0,0036 |
+| C9 | soma ponderada de BM25, BGE-M3 e Qwen3-0.6B (0,1 / 0,1 / 0,8) | dev | 0,6441 | 0,5232 | 0,6787 | 0,6153 | [0,591; 0,640] | +0,0222 | 0,0006 |
+| C6 | Qwen3-Reranker-4B, 512 tokens, título + resumo | dev | 0,6692 | 0,5922 | 0,7140 | 0,6585 | [0,635; 0,684] | +0,0653 | 0,0006 |
+| C9 | os mesmos pesos | teste | 0,6203 | 0,5674 | 0,6268 | 0,6048 | [0,586; 0,625] | +0,0283 | 0,0001 |
 
-### 11.1 Erros que mudaram, ou podiam ter mudado, os resultados
+- C7. Alargar o contexto de 512 para 1024 tokens acrescenta +0,0046 no dev, uma diferença que não é significativa. O Recall@5 médio passa de 0,6962 para 0,7035 e o nDCG@5 de 0,6191 para 0,6244. O ganho existe nos três idiomas e é pequeno.
+- C8. A revista e os nomes dos autores ficam antes do resumo, com rótulo e sem as afiliações. No dev, o C8 tem +0,0149 face ao C7 (p (Holm) = 0,0044) e +0,0195 face ao C5. Face ao C7, por idioma: inglês +0,0196, alemão +0,0172 e francês +0,0079. O Recall@5 médio é 0,7077 e o nDCG@5 médio é 0,6366. Como o modelo corta o fim do texto, estes campos, escritos no início, ficam sempre dentro do limite.
+- C9. As pontuações do BM25 (C1), do BGE-M3 (C2) e do Qwen3-0.6B a 512 tokens são normalizadas de 0 a 1 dentro dos 100 candidatos de cada afirmação e somadas com pesos fixos. A grelha de 0,1 no dev, com 66 combinações, escolheu 0,1 / 0,1 / 0,8. Sozinho, dentro desses candidatos, o Qwen3 tem 0,5930, o BGE-M3 0,4871 e o BM25 0,4479. A soma chega a 0,6153 no dev (Recall@5 0,7069, nDCG@5 0,6384). Os pesos foram escolhidos neste mesmo split. No teste, sem nova procura, a média é 0,6048. Face ao C5, por idioma: inglês +0,0282, alemão +0,0325 e francês +0,0241. O Recall@5 médio é 0,7013 e o nDCG@5 médio é 0,6290. Ficaria na 13.ª posição entre 37 equipas, entre varytrieval (0,6388) e FELLA (0,5961).
+- C6. Os mesmos candidatos e o mesmo texto do C5, com o `Qwen/Qwen3-Reranker-4B`. No dev é o melhor resultado: 0,6585, +0,0653 face ao C5 e +0,0431 face ao C9 (p (Holm) = 0,0006). O Recall@5 médio é 0,7445 e o nDCG@5 médio é 0,6801. O teste não foi corrido.
 
-1. **A limpeza apagava texto verdadeiro dos resumos** ([src/preprocess.py](src/preprocess.py)).
-   - Antes: o padrão `<[^>]+>` tirava tudo o que estava entre um `<` e o `>` seguinte. Uma desigualdade como `p < 0.05 … n > 100` perdia todo o texto entre os dois sinais, às vezes a maior parte de um resumo.
-     - Eram 283 trechos, com 89 528 caracteres, em 168 resumos.
-     - Entre esses resumos estava o artigo certo de 1,3% das afirmações inglesas do dev e de 2,4% das do teste.
-   - Agora: só saem as etiquetas HTML de uma lista fechada (`i`, `sub`, `sup`, `scp`, `p`, …) e as etiquetas XML com prefixo (`jats:p`, `mml:math`), e o texto dos índices fica (`CO<sub>2</sub>` fica `CO2`).
-   - Teste: `test_inequalities_are_not_tags`.
-2. **As pontuações do Qwen3-Reranker saturavam** ([src/reranking.py](src/reranking.py)).
-   - Antes: a pontuação era P(yes) em meia precisão, que arredonda para exatamente 1,0 em muitos candidatos, por isso a ordem entre eles era decidida pela regra de desempate.
-   - Agora: log P(yes) − log P(no), calculado em precisão simples (float32).
-3. **Os empates iam para o identificador de artigo mais pequeno**, que nada diz sobre a relevância.
-   - Antes: tanto o RRF ([src/hybrid.py](src/hybrid.py)) como os rerankers ordenavam as pontuações iguais pelo `pubkey`.
-   - Agora: os empates do RRF vão para a melhor posição no modelo denso, depois para a melhor posição no BM25 e, por fim, para o `pubkey`. Os empates dos rerankers mantêm a ordem de C3.
-   - Testes: `test_equal_scores_go_to_the_dense_ranking` e `test_a_tie_keeps_the_candidate_order`.
-4. **A truncagem dos rerankers podia espremer o artigo.**
-   - Antes: o tokenizador truncava o par como um todo, por isso uma afirmação longa podia ocupar boa parte dos 512 tokens.
-   - Agora: a afirmação fica com 256 tokens, no máximo, e o artigo com o resto.
-5. **Os empates na fronteira do top k dos embeddings eram arbitrários** ([src/embeddings.py](src/embeddings.py)).
-   - Antes: o `numpy.argpartition` decidia qual de vários artigos empatados entrava no top k.
-   - Agora: uma ordenação exata, em que os empates vão para o `pubkey` mais pequeno.
-   - Testes: `test_tie_breaks_by_smaller_pubkey` e `test_tie_at_the_boundary_keeps_the_smaller_pubkey`.
-6. **A cache de embeddings podia devolver vetores desatualizados.**
-   - Antes: a cache de título + resumo tinha só o nome do modelo, por isso, depois da correção da limpeza, teria devolvido sem aviso os vetores do texto antigo.
-   - Agora: o nome do ficheiro da cache é um hash do modelo e do texto de todos os artigos.
-7. **A cache de traduções era associada às afirmações pela posição** ([src/translation.py](src/translation.py)).
-   - Antes: uma lista de traduções era associada às afirmações pela ordem. Uma corrida de verificação escreveu por cima dela, e uma afirmação alterada teria ficado com a tradução antiga.
-   - Agora: a cache é indexada pelo id da afirmação e guarda o texto de partida e o modelo, por isso uma afirmação alterada volta a ser traduzida.
-   - Teste: `test_cache_needs_the_same_text_and_model`.
-8. **O BM25 podia devolver menos de cinco artigos** ([src/bm25.py](src/bm25.py)), o que o avaliador oficial rejeita. O top 5 é agora completado com artigos sem pontuação, que nunca entram na fusão.
-   - Testes: `test_fill_completes_short_lists_with_unmatched_papers` e `test_official_scorer_rejects_a_short_list`.
+O BM25 e o BGE-M3 do C9 são o C1 e o C2: afirmação traduzida no BM25, afirmação original seguida da tradução no BGE-M3, título e resumo nos dois. A revista no BM25 e os autores no BGE-M3 tinham ganhos abaixo de 0,01 e não entram.
 
-### 11.2 O que faltava para terminar o projeto
+### 10.2 Estimativa no teste do C6, do C7 e do C8
 
-9. **Split de teste.** Estava tudo fixo no dev. `python src/main.py --split test …` grava agora em `results/metrics/test/` e `results/rankings/test/`.
-10. **Corridas de verificação.** `--limit N` fica com as N primeiras afirmações de cada idioma e grava em `results/*/smoke/<split>/`, para que uma verificação rápida nunca escreva por cima dos resultados verdadeiros.
-11. **Profundidade 100.** Todas as fases ordenam agora 100 artigos, e cada ranking regista a posição do artigo certo entre eles (`rank_100`). O Recall@k, o teto da reordenação e as matrizes de transição precisam disso ([src/evaluate.py](src/evaluate.py)).
-12. **A análise de erros** ([src/error_analysis.py](src/error_analysis.py)) era um esboço de uma linha; tem agora cerca de 1 000 linhas. Calcula:
-    - os intervalos por bootstrap por grupos, os testes de permutação emparelhados e a correção de Holm
-    - PI1: os quartis de sobreposição e a complementaridade
-    - PI2: a deteção das pistas de metadados, os resultados com e sem cada pista, o efeito dos metadados com intervalos, e a medição da truncagem
-    - PI3: o Recall@k, as matrizes de transição e as causas das falhas
-    - cinco figuras por split, em PNG e PDF
-    - `summary.md` e `analysis.json`
-    - `examples.md`, uma amostra de falhas para anotar, que o git ignora porque cita o dataset
-13. **Novas experiências de que as perguntas de investigação precisavam.**
-    - B1m–B4m mantêm as @menções como palavras. Isto precisou de um novo campo `text_mentions` em [src/preprocess.py](src/preprocess.py); teste: `test_mentions`.
-    - B2t–B4t juntam metadados às afirmações de C1 e C2. O bloco B só tinha usado as afirmações originais, o que diz pouco sobre o alemão e o francês.
-    - C4-en e C5-en dão ao reranker uma consulta só em inglês.
-14. **[src/main.py](src/main.py)**:
-    - Lê e valida os argumentos e os nomes das experiências.
-    - Calcula a primeira fase (C1 e C2 com profundidade 100) uma vez por split e reutiliza-a em C3–C5.
-    - Uma experiência B grava os resultados do BM25 e do BGE-M3 (`-bge`).
-15. **[src/evaluate.py](src/evaluate.py)** volta a avaliar ficheiros de rankings já feitos, a partir da linha de comandos.
+O C6, o C7 e o C8 não foram avaliados no teste. Para os situar no leaderboard, o `experiments/estimate_test.py` estima o seu MRR@5 no teste a partir do dev, com o C5 como âncora, porque o C5 foi corrido nos dois splits. O resultado fica em `results/analysis/test/estimate.json`.
 
-### 11.3 Fiabilidade da corrida de 24 horas
+- Em cada idioma, as afirmações são agrupadas pela posição do artigo certo na ordenação do C5 (`rank_100`): 1, 2-5, 6-20, 21-100 e fora dos 100 candidatos.
+- O RR médio do sistema em cada grupo, medido no dev, é ponderado pela proporção de afirmações desse grupo no teste. A média dos três idiomas dá a estimativa.
+- O método supõe que, para a mesma posição no C5, o sistema se comporta da mesma forma nos dois splits. A diferença de dificuldade entre os splits entra através do C5.
+- O intervalo a 95% vem de 2 000 reamostragens dos artigos, feitas nos dois splits ao mesmo tempo (semente 13). A posição usa o leaderboard da secção 9, e o intervalo de posições vem dos limites do intervalo.
 
-16. **Checkpoints do reranker.** Cada bloco de 64 afirmações é acrescentado a `results/checkpoints/`, com uma impressão digital da versão da função de pontuação, da coleção, da consulta e dos candidatos.
-    - Uma corrida interrompida continua onde parou, e uma terminada é lida de volta.
-    - Uma linha cortada a meio por uma falha não estraga a seguinte.
-    - Testes: `test_checkpoint_is_reused_only_for_the_same_input` e `test_a_checkpoint_line_cut_short_does_not_swallow_the_next_row`.
-17. **Caches seguras.** As caches são escritas de forma atómica. Uma cache de embeddings cortada a meio volta a ser codificada, e uma cache de traduções cortada a meio é lida como vazia.
-    - Testes: `test_a_cache_cut_short_is_encoded_again` e `test_a_cache_cut_short_is_read_as_empty`.
-18. **Fuga de memória da GPU.** O sentence-transformers 6.3 mantinha na GPU todos os modelos carregados, o que tornava a codificação até cerca de 20× mais lenta. O `unload()` tira agora o modelo da placa e larga a referência.
-    - Teste: `test_unload_moves_the_model_off_the_gpu_and_breaks_the_card_link`.
-19. **Limite de memória da GPU.** O processo fica limitado a 80% da placa, e a cache da GPU é esvaziada depois da codificação e depois de cada bloco da reordenação.
-    - Sem o limite, o driver do Windows passava memória para a RAM partilhada do sistema, através do PCIe, o que tornava o B3-bge cerca de 3× mais lento.
-20. **Lotes por comprimento.** Os pares do reranker são ordenados por comprimento e agrupados por um orçamento de tokens: 16 384 tokens no bge-reranker e 8 192 no Qwen3, com 64 pares por lote, no máximo. Antes, os lotes tinham um tamanho fixo de 32 e 4 pares.
-21. **[experiments/run_all.ps1](experiments/run_all.ps1)** corre todos os passos por ordem, regista-os em `results/logs/run_all.log` e para na primeira falha.
-    - A ordem é: primeira fase do dev, C5 do dev, primeira fase do teste, C5 do teste, C4/C4-en/C5-en do dev, C4/C4-en/C5-en do teste e, por fim, a análise dos dois splits.
-    - Mantém o Windows acordado sem mudar nenhuma definição de energia, e retoma onde parou quando é corrido de novo.
-22. **[experiments/progress.ps1](experiments/progress.ps1)** é uma janela de progresso ao vivo: passos feitos, afirmações reordenadas, estado da GPU e tempo que falta.
+| ID | Sistema | Dev | **Teste estimado** | IC 95% | EN | DE | FR | Posição estimada (intervalo) |
+|---|---|---:|---:|---|---:|---:|---:|---|
+| C6 | C3 + Qwen3-Reranker-4B, consulta bilingue | 0,6585 | **0,6526** | [0,633; 0,673] | 0,6515 | 0,6307 | 0,6757 | 9.ª (8.ª a 13.ª) |
+| C7 | C3 + Qwen3-Reranker-0.6B a 1024 tokens, consulta bilingue | 0,5978 | **0,5844** | [0,566; 0,604] | 0,6014 | 0,5454 | 0,6064 | 16.ª (13.ª a 18.ª) |
+| C8 | C7 com a revista e os nomes dos autores antes do resumo | 0,6127 | **0,6022** | [0,582; 0,622] | 0,6246 | 0,5631 | 0,6188 | 13.ª (13.ª a 16.ª) |
 
-### 11.4 Análise e figuras
+Para verificar o método, aplicámo-lo a cinco sistemas que também têm teste. A tabela compara-o com o valor do dev sem correção e com uma alternativa mais simples, o desvio por idioma, que soma ao dev de cada idioma a variação do C5 entre o dev e o teste.
 
-23. **Figuras (6 de dezembro).**
-    - Cada sistema tem sempre a mesma cor e o mesmo marcador, em todas as figuras.
-    - A paleta foi verificada com um validador de deficiências da visão das cores, e as variantes só em inglês têm riscas ou marcadores vazios.
-    - Os rótulos longos são partidos em linhas, as legendas já não tapam dados, os painéis do PI2 partilham o eixo y, e os pontos da figura de recall têm rótulos.
-24. **Depois da corrida (7 de dezembro)**, em [src/error_analysis.py](src/error_analysis.py):
-    - Os sistemas aparecem por uma ordem natural: B1 antes de B1-bge, C4 antes de C4-en.
-    - As transições da reordenação são impressas como matrizes 5×5, com rótulos em português.
-    - C4-en e C5-en estão na tabela de Recall@k, e o C4-en está na figura de recall como marcador vazio.
-    - A legenda da figura de recall fica ao lado do gráfico, e os rótulos dos pontos têm um fundo branco, para que uma linha possa passar por trás deles.
-    - Foram acrescentadas duas comparações à família PI3 (C4-en vs. C3, C5 vs. C4-en).
-    - Os dois splits foram analisados de novo.
-25. **Docstring.** A docstring de [src/hybrid.py](src/hybrid.py) dizia que a regra de desempate ajudava cerca de 130 afirmações. Esse número vinha de uma estimativa sobre o erro do Qwen3, por isso foi retirado.
+| ID | Dev | Estimativa [IC 95%] | Teste medido | Erro da estimativa | Erro do dev, sem correção | Erro do desvio por idioma | Medido dentro do IC |
+|---|---:|---|---:|---:|---:|---:|---|
+| C9 | 0,6153 | 0,6031 [0,582; 0,623] | 0,6048 | -0,0018 | +0,0105 | -0,0061 | sim |
+| C5-en | 0,5871 | 0,5746 [0,556; 0,596] | 0,5787 | -0,0041 | +0,0084 | -0,0082 | sim |
+| C4-en | 0,5410 | 0,5324 [0,510; 0,555] | 0,5460 | -0,0135 | -0,0050 | -0,0216 | sim |
+| C4 | 0,4137 | 0,4056 [0,385; 0,426] | 0,4265 | -0,0210 | -0,0128 | -0,0294 | não |
+| C3 | 0,5050 | 0,4967 [0,476; 0,517] | 0,5003 | -0,0036 | +0,0047 | -0,0120 | sim |
 
-### 11.5 Documentação, rascunhos do artigo, dependências e higiene do git
+- A estimativa ficou sempre abaixo do valor medido. O erro foi de -0,0018 no C9, -0,0041 no C5-en e -0,0036 no C3.
+- Nos dois sistemas com o bge-reranker, o C4-en e o C4, o erro foi maior (-0,0135 e -0,0210), e o valor do dev sem correção ficou mais perto do teste.
+- O C6 usa um Qwen3-Reranker, como o C9 e o C5-en, em que o erro foi pequeno. O seu valor no dev, sem correção, daria a mesma posição.
 
-26. **[README.md](README.md)** foi reescrito e depois traduzido para português europeu:
-    - a organização, a instalação e as regras dos dados
-    - a tabela das experiências e os comandos
-    - a corrida completa e a análise
-    - as decisões que mudam os resultados
-27. **[paper/dados_e_preprocessamento.md](paper/dados_e_preprocessamento.md)** foi corrigido: os passos da limpeza, as @menções, e o erro do HTML com os seus números.
-28. **Novos rascunhos do artigo, em português europeu:**
-    - [paper/metodologia.md](paper/metodologia.md): a metodologia, incluindo a estatística e as famílias de Holm.
-    - [paper/leaderboard.md](paper/leaderboard.md): o leaderboard oficial e a posição que os nossos sistemas teriam.
-    - [paper/apresentacao.md](paper/apresentacao.md): um esboço de 12 diapositivos, cujas mensagens já dizem as conclusões.
-29. **[requirements.txt](requirements.txt)**:
-    - Saiu o `datasets`, que não era usado.
-    - Entraram `numpy`, `scipy`, `matplotlib`, `sacremoses` (de que o tokenizador do MarianMT precisa) e `transformers>=4.56`.
-    - Ficaram registadas as versões usadas: torch 2.14.1+cu130, transformers 5.26.0 e sentence-transformers 6.3.0.
-30. **[.gitignore](.gitignore)** ignora agora:
-    - `results/embeddings/`, `results/checkpoints/` e `results/logs/`
-    - os resultados das corridas de verificação
-    - `results/analysis/*/examples.md`
-31. **Caches de embeddings.** As seis caches antigas em `results/embeddings/` saíram do git. Continuam no histórico dos commits anteriores.
-32. **Testes.** Há 40 testes unitários, e passam todos (`python -m unittest discover -s tests`):
-
-| Ficheiro | Testes |
-|---|---|
-| `tests/test_bm25.py` | `test_tokenize_lowercases_and_drops_stopwords_and_single_letters`, `test_idf_and_lengths`, `test_shorter_paper_wins_at_equal_frequency`, `test_query_terms_add_up`, `test_fill_completes_short_lists_with_unmatched_papers` |
-| `tests/test_embeddings.py` | `test_e5_prefixes`, `test_tie_breaks_by_smaller_pubkey`, `test_tie_at_the_boundary_keeps_the_smaller_pubkey`, `test_k_larger_than_the_collection`, `test_unload_moves_the_model_off_the_gpu_and_breaks_the_card_link`, `test_a_cache_cut_short_is_encoded_again` |
-| `tests/test_error_analysis.py` | `test_venue_names_and_acronyms`, `test_no_match_inside_words_or_on_common_words`, `test_author_cue_needs_a_rare_word_of_the_authors_field`, `test_holm`, `test_permutation_test_and_bootstrap` |
-| `tests/test_evaluate.py` | `test_rank_of`, `test_metrics_at_each_rank`, `test_mean_of_two_claims`, `test_unweighted_mean_across_languages`, `test_mrr_matches_official_scorer`, `test_short_list_keeps_the_rank`, `test_official_scorer_rejects_a_short_list`, `test_rejects_empty_input_and_unknown_language` |
-| `tests/test_hybrid.py` | `test_agreement_beats_a_single_top_hit`, `test_equal_scores_go_to_the_dense_ranking`, `test_a_single_list_keeps_its_order`, `test_only_the_first_depth_papers_count` |
-| `tests/test_metadata.py` | `test_build_keeps_the_fields_of_each_experiment` |
-| `tests/test_preprocess.py` | `test_clean_text`, `test_inequalities_are_not_tags`, `test_mentions`, `test_join_article` |
-| `tests/test_reranking.py` | `test_higher_score_comes_first`, `test_a_tie_keeps_the_candidate_order`, `test_checkpoint_is_reused_only_for_the_same_input`, `test_a_checkpoint_line_cut_short_does_not_swallow_the_next_row` |
-| `tests/test_translation.py` | `test_join_keeps_english_and_adds_the_translation`, `test_cache_needs_the_same_text_and_model`, `test_a_cache_cut_short_is_read_as_empty` |
-| **total** | **40** |
-
-Desde o `5fd9920` mudaram 18 ficheiros que já existiam nesse commit, com 1 929 linhas acrescentadas e 366 retiradas; só o `src/error_analysis.py` conta 997 das linhas acrescentadas. Os resultados, as caches e os ficheiros novos não entram nesta conta.
-- **Ficheiros novos:**
-  - `RESULTS.md` (este ficheiro), com ligação a partir do README, e o gerador que o escreve: `experiments/build_results_md.py` e `experiments/RESULTS.template.md`
-  - `experiments/run_all.ps1` e `experiments/progress.ps1`
-  - `paper/metodologia.md`, `paper/leaderboard.md` e `paper/apresentacao.md`
-  - `tests/test_bm25.py` e `tests/test_error_analysis.py`
-  - `results/analysis/<split>/summary.md` e `analysis.json`
-  - `results/figures/<split>/*`
-  - as novas métricas e os novos rankings: B1m–B4m, B2t–B4t, C4-en, C5-en e tudo o que está em `test/`
-- **Apagar antes do commit:** uma cache do PowerShell de 8 KB, `Microsoft/Windows/PowerShell/ModuleAnalysisCache`, foi parar por engano à pasta do repositório.
-
-## 12. A corrida completa
-
-O `experiments/run_all.ps1` foi lançado no domingo, 6 de dezembro. Foi relançado três vezes nessa tarde, de cada vez para incluir uma correção:
-
-| Quando | Porquê |
-|---|---|
-| dom 06 dez 15:47:59 | com o código revisto (desempates, checkpoints, B2t–B4t, C4-en/C5-en no teste) |
-| dom 06 dez 16:34:25 | depois de corrigida a fuga de memória da GPU (os modelos passam a sair da GPU quando são descarregados) |
-| dom 06 dez 17:22:40 | com um limite de memória na GPU (a primeira fase estava a transbordar para a memória partilhada) |
-
-Depois do último relançamento, correu sem falhas. Demorou **24 h 09 min** no total, quase todo esse tempo na reordenação:
-
-| Etapa | Início | Fim | Duração |
-|---|---|---|---:|
-| `main.py --split dev A1 A2 A3 A4 A5 A6 A7 B1 B2 B3 B4 B1m B2m B3m B4m B2t B3t B4t C1 C2 C3` | dom 06 dez 17:22:41 | dom 06 dez 18:11:25 | 48 min 44 s |
-| `main.py --split dev C5` | dom 06 dez 18:11:25 | dom 06 dez 23:11:19 | 4 h 59 min |
-| `main.py --split test A1 A2 A3 A4 A5 A6 A7 B1 B2 B3 B4 B1m B2m B3m B4m B2t B3t B4t C1 C2 C3` | dom 06 dez 23:11:19 | dom 06 dez 23:53:36 | 42 min 17 s |
-| `main.py --split test C5` | dom 06 dez 23:53:36 | seg 07 dez 08:12:15 | 8 h 18 min |
-| `main.py --split dev C4 C4-en C5-en` | seg 07 dez 08:12:15 | seg 07 dez 11:29:27 | 3 h 17 min |
-| `main.py --split test C4 C4-en C5-en` | seg 07 dez 11:29:27 | seg 07 dez 17:30:45 | 6 h 01 min |
-| `error_analysis.py --split dev` | seg 07 dez 17:30:45 | seg 07 dez 17:31:32 | 47 s |
-| `error_analysis.py --split test` | seg 07 dez 17:31:32 | seg 07 dez 17:32:12 | 40 s |
-
-Velocidade da reordenação:
-
-| Execução | Afirmações reordenadas | Pares (afirmações × 100) | Minutos | Pares por segundo |
-|---|---:|---:|---:|---:|
-| dev C5 | 4 993 | 499 300 | 297,8 | 27,9 |
-| teste C5 | 8 172 | 817 200 | 495,7 | 27,5 |
-| dev C4 | 4 993 | 499 300 | 111,7 | 74,5 |
-| teste C4 | 8 172 | 817 200 | 189,9 | 71,7 |
-| dev C4-en | 1 088 | 108 800 | 24,1 | 75,2 |
-| teste C4-en | 2 096 | 209 600 | 49,0 | 71,3 |
-| dev C5-en | 1 088 | 108 800 | 59,2 | 30,6 |
-| teste C5-en | 2 096 | 209 600 | 119,0 | 29,4 |
-
-- **Ambiente:** NVIDIA RTX 2060 com 6 GB, Windows 11, Python 3.13, PyTorch 2.14.1 (CUDA 13.0), transformers 5.26.0 e sentence-transformers 6.3.0.
-- **Temperatura da GPU.** A placa trabalhou a 84–87 °C, com as ventoinhas perto dos 94%, e a redução térmica do driver esteve às vezes ativa. Isso só tornou a corrida mais lenta.
-- **Nova análise.** Depois da corrida, a análise dos dois splits foi feita de novo com as alterações do ponto 24 da secção 11. As pontuações e os rankings não foram tocados.
-
-## 13. Figuras
+## 11. Figuras
 
 Cada figura está em `results/figures/dev/` e em `results/figures/test/`, em PNG (300 dpi) e PDF. Os rótulos estão em português, para o nosso artigo.
 
 | Ficheiro | O que mostra |
 |---|---|
-| `bloco_a_mrr_por_lingua` | MRR@5 por idioma de A1–A7, com uma linha para a média dos idiomas |
+| `bloco_a_mrr_por_lingua` | MRR@5 por idioma de A1-A7, com uma linha para a média dos idiomas |
 | `pi1_sobreposicao_lexical` | MRR@5 por quartil de sobreposição lexical, um painel por idioma, para A5, A7 e C5 |
 | `pi2_metadados_delta` | Variação do MRR@5 com cada campo de metadados e com as @menções mantidas, com intervalos a 95%, para o BM25 e o BGE-M3 |
-| `pi3_recall_por_profundidade` | Recall@k de C1, C2 e C3 para k = 1–100, com C4, C4-en e C5 em k = 5 |
+| `pi3_recall_por_profundidade` | Recall@k de C1, C2 e C3 para k = 1 a 100, com C4, C4-en e C5 em k = 5 |
 | `pi3_reordenacao_por_lingua` | MRR@5 por idioma de C3, C4, C4-en, C5 e C5-en |
 
-## 14. Ressalvas e limitações
+## 12. Ressalvas e limitações
 
-- **Zero-shot.** Nenhum modelo foi afinado (fine-tuning), e o split train nunca foi usado.
-- **Experiências acrescentadas depois de ver resultados.**
-  - C4-en e C5-en foram acrescentadas depois de o C4 falhar no dev, por isso os seus números no dev são exploratórios. A corrida no teste, feita sem mudar nenhuma escolha, confirma-os.
+- Nenhum modelo foi afinado (fine-tuning), e o split train nunca foi usado.
+- Algumas experiências foram acrescentadas depois de ver resultados:
+  - C4-en e C5-en foram acrescentadas depois de o C4 falhar no dev, e os seus resultados no dev são exploratórios. O resultado no teste, obtido sem mudar nenhuma escolha, confirma-os.
   - Duas comparações do PI3 foram acrescentadas à família depois de vistos os resultados.
-- **A posição no leaderboard** é indicativa: foi calculada depois da campanha, com as etiquetas publicadas, e nada foi submetido.
-- **Truncagem.**
-  - O BGE-M3 e os rerankers leem 512 tokens, no máximo. Cerca de 20% dos textos título + resumo são mais longos do que isso.
-  - O Qwen3 gasta 73 desses tokens com a instrução e o formato de conversa.
+  - As variantes C6-C9 foram desenhadas depois de analisados C1-C5. Os pesos do C9 foram escolhidos no dev, por isso o seu resultado no dev é otimista, ao contrário do do teste.
+- A posição no leaderboard é só indicativa. Foi calculada depois da campanha, com as etiquetas publicadas, e não submetemos nada.
+- Os valores do C6, do C7 e do C8 no teste foram estimados a partir do dev (secção 10.2). O método foi verificado em cinco sistemas com teste conhecido, e ficou sempre abaixo do valor medido.
+- Truncagem:
+  - O BGE-M3 e os rerankers leem 512 tokens, no máximo (o C7 e o C8, 1024). Cerca de 20% dos textos título + resumo são mais longos do que 512.
+  - O Qwen3 gasta 73 desses tokens com a instrução e o chat template.
   - O BGE-M3 nunca lê os autores de 20% dos artigos do B2 nem a revista de 58,5% dos artigos do B4.
-- **Os metadados** só entram na primeira fase, nunca no reranker.
-- **A qualidade da tradução** não foi medida. No alemão e no francês, a sobreposição lexical é medida sobre a tradução automática.
-- **Os detetores de pistas são heurísticas.** As contagens de afirmações que nomeiam uma revista ou um autor são estimativas.
-- **A comparação antes/depois** é só no dev, porque o último commit não tinha resultados do teste.
-- **Estatística.**
-  - O método de Holm corrige dentro de cada família, não entre famílias, e os intervalos não são ajustados para comparações múltiplas.
+- Os metadados só foram testados na primeira fase (bloco B) e não entram no C5. O C8 passa-os ao reranker, mas só foi corrido no dev.
+- A qualidade da tradução não foi medida. No alemão e no francês, a sobreposição lexical é medida sobre a tradução automática.
+- As contagens de afirmações que mencionam uma revista ou um autor são aproximadas, porque os detetores de pistas são heurísticas.
+- Estatística:
+  - A correção de Holm é feita dentro de cada família, e os intervalos não são ajustados para comparações múltiplas.
   - Alguns efeitos são significativos no teste mas não no dev, porque o teste tem mais afirmações. A direção é a mesma nos dois splits.
-
-## 15. O que falta
-
-À data de 7 de dezembro; o artigo é entregue a 12 de dezembro e a apresentação é a 14 de dezembro.
-
-1. **O nosso artigo (em português europeu).**
-   - Já há rascunhos da metodologia e dos dados e pré-processamento.
-   - Falta escrever a introdução, o trabalho relacionado, os resultados, a discussão e a conclusão.
-2. **Anotação das falhas.** Ler cerca de 40 falhas em `results/analysis/<split>/examples.md` e agrupá-las em categorias, para a discussão e para o diapositivo 11. O ficheiro fica só no computador local.
-3. **Diapositivos**, a partir de [paper/apresentacao.md](paper/apresentacao.md).
-4. **Commit.** Primeiro apagar a pasta `Microsoft/` que ficou perdida no repositório, depois fazer commit de tudo o que está acima.
-
-## 16. Variantes seguintes (dezembro de 2026)
-
-Corridas depois de C1–C5, sobre os mesmos 100 candidatos da fusão C3. Nenhuma foi afinada. Os intervalos de confiança e os testes de permutação desta secção não foram calculados: os números vêm de `results/metrics/`.
-
-O C6, o C7 e o C8 ficaram só no desenvolvimento. O reranker de 4B levou cerca de 9 horas nas 4 993 afirmações do dev; no teste, com 8 172, seriam cerca de 17 horas e meia. O C7 e o C8, a 1024 tokens, levam cerca de 6 horas cada um no teste. Não houve tempo de GPU para os três. O C9, que no dev foi o melhor dos modelos de 0,6B, foi o único repetido no teste. Os pesos do C9 foram escolhidos no dev e aplicados no teste sem nova procura.
-
-A referência no dev é o C5, 0,5932. No teste, o C5 tem 0,5766.
-
-| ID | O que muda | Split | EN | DE | FR | Média | Δ face ao C5 |
-|---|---|---|---:|---:|---:|---:|---:|
-| C7 | Qwen3-0.6B, contexto de 1024 tokens, título + resumo | dev | 0,6248 | 0,5088 | 0,6597 | 0,5978 | +0,0046 |
-| C8 | C7, com revista e nomes dos autores antes do resumo | dev | 0,6445 | 0,5260 | 0,6676 | 0,6127 | +0,0195 |
-| C9 | soma ponderada de BM25, BGE-M3 e Qwen3-0.6B (0,1 / 0,1 / 0,8) | dev | 0,6441 | 0,5232 | 0,6787 | 0,6153 | +0,0222 |
-| C6 | Qwen3-Reranker-4B, 512 tokens, título + resumo | dev | 0,6692 | 0,5922 | 0,7140 | 0,6585 | +0,0653 |
-| C9 | os mesmos pesos | teste | 0,6203 | 0,5674 | 0,6268 | 0,6048 | +0,0283 |
-
-- **C7.** Alargar o contexto de 512 para 1024 tokens acrescenta 0,0046 no dev. O Recall@5 médio passa de 0,6962 para 0,7035 e o nDCG@5 de 0,6191 para 0,6244. O ganho existe nos três idiomas e é pequeno.
-- **C8.** A revista e os nomes dos autores ficam antes do resumo, com rótulo. As afiliações saem. No dev sobe 0,0149 face ao C7 e 0,0195 face ao C5. O inglês sobe 0,0196, o alemão 0,0172 e o francês 0,0079. O Recall@5 médio é 0,7077 e o nDCG@5 médio é 0,6366. O modelo corta o fim do texto, por isso estes campos, escritos no início, não saem fora nos artigos longos.
-- **C9.** As pontuações do BM25 (C1), do BGE-M3 (C2) e do Qwen3-0.6B a 512 tokens são normalizadas de 0 a 1 dentro dos 100 candidatos de cada afirmação e somadas com pesos fixos. A grelha de 0,1 no dev escolheu 0,1 / 0,1 / 0,8. Sozinho, dentro desses candidatos, o Qwen3 tem 0,5930, o BGE-M3 0,4871 e o BM25 0,4479. A soma chega a 0,6153 no dev (Recall@5 0,7069, nDCG@5 0,6384). O peso foi escolhido no mesmo split. No teste, sem nova procura, a média é 0,6048: +0,0282 em inglês, +0,0325 em alemão e +0,0241 em francês. O Recall@5 médio é 0,7013 e o nDCG@5 médio é 0,6290. Ficaria em 13.º entre 37 equipas, entre varytrieval (0,6388) e FELLA (0,5961). A posição é indicativa: não houve submissão.
-- **C6.** O mesmo candidato e o mesmo texto do C5, com o `Qwen/Qwen3-Reranker-4B`. No dev é o melhor resultado: 0,6585, mais 0,0653 do que o C5 e mais 0,0431 do que o C9. O Recall@5 médio é 0,7445 e o nDCG@5 médio é 0,6801. O teste não foi corrido.
-
-O BM25 e o BGE-M3 do C9 são o C1 e o C2: afirmação traduzida no BM25, afirmação original seguida da tradução no BGE-M3, título e resumo nos dois. A revista no BM25 e os autores no BGE-M3 tinham ganhos abaixo de 0,01 e não entram.
 
 ---
 
-## Apêndice A — MRR@5 oficial por idioma, com intervalos a 95%
+## Apêndice A: MRR@5 oficial por idioma, com intervalos a 95%
 
 Teste:
 
@@ -1058,6 +854,7 @@ Teste:
 | C4-en | 0,5575 [0,529; 0,586] | 0,5024 [0,469; 0,537] | 0,5780 [0,539; 0,616] |
 | C5 | 0,5921 [0,562; 0,620] | 0,5349 [0,502; 0,571] | 0,6027 [0,566; 0,639] |
 | C5-en | 0,5921 [0,562; 0,620] | 0,5411 [0,507; 0,579] | 0,6030 [0,567; 0,641] |
+| C9 | 0,6203 [0,590; 0,647] | 0,5674 [0,533; 0,604] | 0,6268 [0,591; 0,662] |
 
 Dev:
 
@@ -1099,8 +896,12 @@ Dev:
 | C4-en | 0,5597 [0,516; 0,601] | 0,4696 [0,415; 0,525] | 0,5936 [0,553; 0,635] |
 | C5 | 0,6165 [0,576; 0,655] | 0,5051 [0,451; 0,560] | 0,6579 [0,616; 0,699] |
 | C5-en | 0,6165 [0,576; 0,655] | 0,5081 [0,453; 0,563] | 0,6367 [0,591; 0,680] |
+| C6 | 0,6692 [0,632; 0,707] | 0,5922 [0,543; 0,645] | 0,7140 [0,676; 0,751] |
+| C7 | 0,6248 [0,591; 0,660] | 0,5088 [0,454; 0,563] | 0,6597 [0,616; 0,702] |
+| C8 | 0,6445 [0,615; 0,676] | 0,5260 [0,476; 0,579] | 0,6676 [0,625; 0,710] |
+| C9 | 0,6441 [0,609; 0,678] | 0,5232 [0,468; 0,577] | 0,6787 [0,641; 0,716] |
 
-## Apêndice B — Recall@5 e nDCG@5 por idioma
+## Apêndice B: Recall@5 e nDCG@5 por idioma
 
 Teste:
 
@@ -1142,6 +943,7 @@ Teste:
 | C4-en | 0,6601 | 0,6073 | 0,6656 | 0,5832 | 0,5286 | 0,6000 |
 | C5 | 0,6991 | 0,6587 | 0,7033 | 0,6190 | 0,5657 | 0,6279 |
 | C5-en | 0,6991 | 0,6564 | 0,6984 | 0,6190 | 0,5699 | 0,6270 |
+| C9 | 0,7120 | 0,6724 | 0,7197 | 0,6433 | 0,5936 | 0,6502 |
 
 Dev:
 
@@ -1183,8 +985,12 @@ Dev:
 | C4-en | 0,6528 | 0,5596 | 0,6838 | 0,5831 | 0,4922 | 0,6162 |
 | C5 | 0,7178 | 0,6114 | 0,7593 | 0,6420 | 0,5320 | 0,6832 |
 | C5-en | 0,7178 | 0,6114 | 0,7322 | 0,6420 | 0,5341 | 0,6607 |
+| C6 | 0,7529 | 0,6788 | 0,8020 | 0,6903 | 0,6140 | 0,7361 |
+| C7 | 0,7291 | 0,6166 | 0,7650 | 0,6511 | 0,5359 | 0,6861 |
+| C8 | 0,7370 | 0,6269 | 0,7593 | 0,6677 | 0,5515 | 0,6906 |
+| C9 | 0,7286 | 0,6244 | 0,7678 | 0,6653 | 0,5488 | 0,7011 |
 
-## Apêndice C — Recall@k por idioma
+## Apêndice C: Recall@k por idioma
 
 Teste:
 
@@ -1238,202 +1044,202 @@ Dev:
 | C5-en | de | 0,438 | 0,534 | 0,578 | 0,611 | 0,658 | 0,712 | 0,733 | 0,751 | 0,775 |
 | C5-en | fr | 0,574 | 0,655 | 0,701 | 0,732 | 0,781 | 0,819 | 0,833 | 0,846 | 0,855 |
 
-## Apêndice D — Para onde a reordenação leva o artigo certo
+## Apêndice D: para onde a reordenação leva o artigo certo
 
-As linhas dão a posição do artigo certo em C3; as colunas, a posição depois da reordenação. A classe ">100" quer dizer que o artigo certo não está entre os candidatos, por isso fica lá.
+As linhas dão a posição do artigo certo em C3, e as colunas a posição depois da reordenação. A classe ">100" quer dizer que o artigo certo não está entre os candidatos, por isso fica lá.
 
 Teste:
 
-**C3 → C4** (teste). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.
+**De C3 para C4** (teste)
 
-| Posição em C3 | 1 | 2–5 | 6–20 | 21–100 | >100 |
+| Posição em C3 | 1 | 2-5 | 6-20 | 21-100 | >100 |
 |---|---:|---:|---:|---:|---:|
 | 1 | 2 881 | 637 | 217 | 66 | 0 |
-| 2–5 | 481 | 472 | 264 | 117 | 0 |
-| 6–20 | 176 | 233 | 279 | 222 | 0 |
-| 21–100 | 64 | 121 | 226 | 367 | 0 |
+| 2-5 | 481 | 472 | 264 | 117 | 0 |
+| 6-20 | 176 | 233 | 279 | 222 | 0 |
+| 21-100 | 64 | 121 | 226 | 367 | 0 |
 | >100 | 0 | 0 | 0 | 0 | 1 349 |
 
-**C3 → C4-en** (teste). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.
+**De C3 para C4-en** (teste)
 
-| Posição em C3 | 1 | 2–5 | 6–20 | 21–100 | >100 |
+| Posição em C3 | 1 | 2-5 | 6-20 | 21-100 | >100 |
 |---|---:|---:|---:|---:|---:|
 | 1 | 3 169 | 484 | 112 | 36 | 0 |
-| 2–5 | 564 | 490 | 203 | 77 | 0 |
-| 6–20 | 209 | 254 | 272 | 175 | 0 |
-| 21–100 | 73 | 112 | 242 | 351 | 0 |
+| 2-5 | 564 | 490 | 203 | 77 | 0 |
+| 6-20 | 209 | 254 | 272 | 175 | 0 |
+| 21-100 | 73 | 112 | 242 | 351 | 0 |
 | >100 | 0 | 0 | 0 | 0 | 1 349 |
 
-**C3 → C5** (teste). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.
+**De C3 para C5** (teste)
 
-| Posição em C3 | 1 | 2–5 | 6–20 | 21–100 | >100 |
+| Posição em C3 | 1 | 2-5 | 6-20 | 21-100 | >100 |
 |---|---:|---:|---:|---:|---:|
 | 1 | 3 236 | 460 | 92 | 13 | 0 |
-| 2–5 | 613 | 512 | 167 | 42 | 0 |
-| 6–20 | 264 | 293 | 247 | 106 | 0 |
-| 21–100 | 113 | 192 | 248 | 225 | 0 |
+| 2-5 | 613 | 512 | 167 | 42 | 0 |
+| 6-20 | 264 | 293 | 247 | 106 | 0 |
+| 21-100 | 113 | 192 | 248 | 225 | 0 |
 | >100 | 0 | 0 | 0 | 0 | 1 349 |
 
-**C3 → C5-en** (teste). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.
+**De C3 para C5-en** (teste)
 
-| Posição em C3 | 1 | 2–5 | 6–20 | 21–100 | >100 |
+| Posição em C3 | 1 | 2-5 | 6-20 | 21-100 | >100 |
 |---|---:|---:|---:|---:|---:|
 | 1 | 3 260 | 442 | 88 | 11 | 0 |
-| 2–5 | 621 | 507 | 167 | 39 | 0 |
-| 6–20 | 253 | 295 | 258 | 104 | 0 |
-| 21–100 | 101 | 196 | 261 | 220 | 0 |
+| 2-5 | 621 | 507 | 167 | 39 | 0 |
+| 6-20 | 253 | 295 | 258 | 104 | 0 |
+| 21-100 | 101 | 196 | 261 | 220 | 0 |
 | >100 | 0 | 0 | 0 | 0 | 1 349 |
 
 Dev:
 
-**C3 → C4** (dev). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.
+**De C3 para C4** (dev)
 
-| Posição em C3 | 1 | 2–5 | 6–20 | 21–100 | >100 |
+| Posição em C3 | 1 | 2-5 | 6-20 | 21-100 | >100 |
 |---|---:|---:|---:|---:|---:|
 | 1 | 1 829 | 366 | 145 | 46 | 0 |
-| 2–5 | 284 | 282 | 165 | 67 | 0 |
-| 6–20 | 98 | 136 | 174 | 119 | 0 |
-| 21–100 | 28 | 73 | 123 | 228 | 0 |
+| 2-5 | 284 | 282 | 165 | 67 | 0 |
+| 6-20 | 98 | 136 | 174 | 119 | 0 |
+| 21-100 | 28 | 73 | 123 | 228 | 0 |
 | >100 | 0 | 0 | 0 | 0 | 830 |
 
-**C3 → C4-en** (dev). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.
+**De C3 para C4-en** (dev)
 
-| Posição em C3 | 1 | 2–5 | 6–20 | 21–100 | >100 |
+| Posição em C3 | 1 | 2-5 | 6-20 | 21-100 | >100 |
 |---|---:|---:|---:|---:|---:|
 | 1 | 2 011 | 269 | 77 | 29 | 0 |
-| 2–5 | 324 | 292 | 138 | 44 | 0 |
-| 6–20 | 117 | 138 | 169 | 103 | 0 |
-| 21–100 | 33 | 61 | 120 | 238 | 0 |
+| 2-5 | 324 | 292 | 138 | 44 | 0 |
+| 6-20 | 117 | 138 | 169 | 103 | 0 |
+| 21-100 | 33 | 61 | 120 | 238 | 0 |
 | >100 | 0 | 0 | 0 | 0 | 830 |
 
-**C3 → C5** (dev). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.
+**De C3 para C5** (dev)
 
-| Posição em C3 | 1 | 2–5 | 6–20 | 21–100 | >100 |
+| Posição em C3 | 1 | 2-5 | 6-20 | 21-100 | >100 |
 |---|---:|---:|---:|---:|---:|
 | 1 | 2 070 | 267 | 39 | 10 | 0 |
-| 2–5 | 409 | 259 | 112 | 18 | 0 |
-| 6–20 | 184 | 185 | 124 | 34 | 0 |
-| 21–100 | 71 | 127 | 151 | 103 | 0 |
+| 2-5 | 409 | 259 | 112 | 18 | 0 |
+| 6-20 | 184 | 185 | 124 | 34 | 0 |
+| 21-100 | 71 | 127 | 151 | 103 | 0 |
 | >100 | 0 | 0 | 0 | 0 | 830 |
 
-**C3 → C5-en** (dev). Linhas: posição do artigo certo em C3; colunas: posição depois da reordenação.
+**De C3 para C5-en** (dev)
 
-| Posição em C3 | 1 | 2–5 | 6–20 | 21–100 | >100 |
+| Posição em C3 | 1 | 2-5 | 6-20 | 21-100 | >100 |
 |---|---:|---:|---:|---:|---:|
 | 1 | 2 074 | 260 | 40 | 12 | 0 |
-| 2–5 | 400 | 269 | 112 | 17 | 0 |
-| 6–20 | 183 | 181 | 129 | 34 | 0 |
-| 21–100 | 65 | 121 | 158 | 108 | 0 |
+| 2-5 | 400 | 269 | 112 | 17 | 0 |
+| 6-20 | 183 | 181 | 129 | 34 | 0 |
+| 21-100 | 65 | 121 | 158 | 108 | 0 |
 | >100 | 0 | 0 | 0 | 0 | 830 |
 
-## Apêndice E — Afirmações com e sem uma pista de metadados
+## Apêndice E: afirmações com e sem uma pista de metadados
 
-MRR@5 de cada sistema nas afirmações que têm a pista e nas que não a têm. As colunas "todos" juntam os idiomas, por isso refletem sobretudo o inglês.
+MRR@5 de cada sistema nas afirmações que têm a pista e nas que não a têm. As colunas "todos" juntam os idiomas e refletem sobretudo o inglês.
 
 Teste:
 
-**Pista `venue`** (teste) — a afirmação nomeia a revista do artigo certo: 703 afirmações com a pista (en 573, de 48, fr 82) e 7 469 sem ela.
+**Pista `venue`** (teste): a afirmação menciona a revista do artigo certo. 703 afirmações com a pista (en 573, de 48, fr 82) e 7 469 sem ela.
 
-| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B1 — BM25, título + resumo (o mesmo que A1) | 0,5354 | 0,4140 | 0,5851 | 0,5006 | 0,2934 | 0,1386 | 0,3303 | 0,1959 |
-| B3 — BM25, + revista | 0,5975 | 0,4149 | 0,6503 | 0,5012 | 0,3201 | 0,1399 | 0,3902 | 0,1977 |
-| C1 — BM25, afirmação traduzida (o mesmo que A5) | 0,5579 | 0,4794 | 0,5851 | 0,5006 | 0,4365 | 0,3481 | 0,4392 | 0,4724 |
-| B3t — BM25 com as afirmações de C1, + revista | 0,6241 | 0,4805 | 0,6503 | 0,5012 | 0,5000 | 0,3501 | 0,5136 | 0,4754 |
-| B1-bge — BGE-M3, título + resumo (o mesmo que A4) | 0,6106 | 0,4673 | 0,6362 | 0,4751 | 0,4347 | 0,4077 | 0,5350 | 0,4731 |
-| B3-bge — BGE-M3, + revista | 0,6282 | 0,4679 | 0,6543 | 0,4753 | 0,4434 | 0,4070 | 0,5539 | 0,4768 |
-| C2 — BGE-M3, original + tradução (o mesmo que A7) | 0,6072 | 0,4717 | 0,6362 | 0,4751 | 0,4122 | 0,4266 | 0,5187 | 0,4884 |
-| B3t-bge — BGE-M3 com as afirmações de C2, + revista | 0,6272 | 0,4721 | 0,6543 | 0,4753 | 0,4538 | 0,4285 | 0,5394 | 0,4887 |
+| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,5354 | 0,4140 | 0,5851 | 0,5006 | 0,2934 | 0,1386 | 0,3303 | 0,1959 |
+| B3 | BM25, + revista | 0,5975 | 0,4149 | 0,6503 | 0,5012 | 0,3201 | 0,1399 | 0,3902 | 0,1977 |
+| C1 | BM25, afirmação traduzida (o mesmo que A5) | 0,5579 | 0,4794 | 0,5851 | 0,5006 | 0,4365 | 0,3481 | 0,4392 | 0,4724 |
+| B3t | BM25 com as afirmações de C1, + revista | 0,6241 | 0,4805 | 0,6503 | 0,5012 | 0,5000 | 0,3501 | 0,5136 | 0,4754 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,6106 | 0,4673 | 0,6362 | 0,4751 | 0,4347 | 0,4077 | 0,5350 | 0,4731 |
+| B3-bge | BGE-M3, + revista | 0,6282 | 0,4679 | 0,6543 | 0,4753 | 0,4434 | 0,4070 | 0,5539 | 0,4768 |
+| C2 | BGE-M3, original + tradução (o mesmo que A7) | 0,6072 | 0,4717 | 0,6362 | 0,4751 | 0,4122 | 0,4266 | 0,5187 | 0,4884 |
+| B3t-bge | BGE-M3 com as afirmações de C2, + revista | 0,6272 | 0,4721 | 0,6543 | 0,4753 | 0,4538 | 0,4285 | 0,5394 | 0,4887 |
 
-**Pista `venue_with_mentions`** (teste) — o mesmo, com as @menções mantidas como palavras: 999 afirmações com a pista (en 849, de 53, fr 97) e 7 173 sem ela.
+**Pista `venue_with_mentions`** (teste): o mesmo, com as @menções mantidas como palavras. 999 afirmações com a pista (en 849, de 53, fr 97) e 7 173 sem ela.
 
-| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B1 — BM25, título + resumo (o mesmo que A1) | 0,5408 | 0,4083 | 0,5781 | 0,4973 | 0,3035 | 0,1370 | 0,3445 | 0,1929 |
-| B3 — BM25, + revista | 0,5835 | 0,4093 | 0,6209 | 0,4981 | 0,3277 | 0,1384 | 0,3952 | 0,1947 |
-| B1m — BM25, título + resumo, @menções mantidas | 0,5426 | 0,4086 | 0,5790 | 0,4978 | 0,3035 | 0,1361 | 0,3548 | 0,1931 |
-| B3m — BM25, + revista, @menções mantidas | 0,5987 | 0,4103 | 0,6356 | 0,4994 | 0,3465 | 0,1374 | 0,4144 | 0,1953 |
-| B1-bge — BGE-M3, título + resumo (o mesmo que A4) | 0,6025 | 0,4625 | 0,6168 | 0,4697 | 0,4503 | 0,4066 | 0,5605 | 0,4700 |
-| B3-bge — BGE-M3, + revista | 0,6157 | 0,4631 | 0,6300 | 0,4698 | 0,4582 | 0,4058 | 0,5765 | 0,4738 |
-| B1m-bge — BGE-M3, título + resumo, @menções mantidas | 0,6012 | 0,4626 | 0,6146 | 0,4695 | 0,4651 | 0,4072 | 0,5579 | 0,4714 |
-| B3m-bge — BGE-M3, + revista, @menções mantidas | 0,6204 | 0,4631 | 0,6345 | 0,4692 | 0,4796 | 0,4070 | 0,5739 | 0,4759 |
+| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,5408 | 0,4083 | 0,5781 | 0,4973 | 0,3035 | 0,1370 | 0,3445 | 0,1929 |
+| B3 | BM25, + revista | 0,5835 | 0,4093 | 0,6209 | 0,4981 | 0,3277 | 0,1384 | 0,3952 | 0,1947 |
+| B1m | BM25, título + resumo, @menções mantidas | 0,5426 | 0,4086 | 0,5790 | 0,4978 | 0,3035 | 0,1361 | 0,3548 | 0,1931 |
+| B3m | BM25, + revista, @menções mantidas | 0,5987 | 0,4103 | 0,6356 | 0,4994 | 0,3465 | 0,1374 | 0,4144 | 0,1953 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,6025 | 0,4625 | 0,6168 | 0,4697 | 0,4503 | 0,4066 | 0,5605 | 0,4700 |
+| B3-bge | BGE-M3, + revista | 0,6157 | 0,4631 | 0,6300 | 0,4698 | 0,4582 | 0,4058 | 0,5765 | 0,4738 |
+| B1m-bge | BGE-M3, título + resumo, @menções mantidas | 0,6012 | 0,4626 | 0,6146 | 0,4695 | 0,4651 | 0,4072 | 0,5579 | 0,4714 |
+| B3m-bge | BGE-M3, + revista, @menções mantidas | 0,6204 | 0,4631 | 0,6345 | 0,4692 | 0,4796 | 0,4070 | 0,5739 | 0,4759 |
 
-**Pista `authors`** (teste) — a afirmação nomeia um autor ou uma instituição do artigo certo: 689 afirmações com a pista (en 443, de 107, fr 139) e 7 483 sem ela.
+**Pista `authors`** (teste): a afirmação menciona um autor ou uma instituição do artigo certo. 689 afirmações com a pista (en 443, de 107, fr 139) e 7 483 sem ela.
 
-| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B1 — BM25, título + resumo (o mesmo que A1) | 0,5300 | 0,4148 | 0,6078 | 0,5008 | 0,4157 | 0,1097 | 0,3701 | 0,1837 |
-| B2 — BM25, + autores | 0,6576 | 0,3669 | 0,7280 | 0,4478 | 0,5296 | 0,0964 | 0,5319 | 0,1379 |
-| C1 — BM25, afirmação traduzida (o mesmo que A5) | 0,5584 | 0,4795 | 0,6078 | 0,5008 | 0,5065 | 0,3315 | 0,4409 | 0,4739 |
-| B2t — BM25 com as afirmações de C1, + autores | 0,7094 | 0,4325 | 0,7280 | 0,4478 | 0,6438 | 0,3054 | 0,7008 | 0,4434 |
-| B1-bge — BGE-M3, título + resumo (o mesmo que A4) | 0,6187 | 0,4668 | 0,6496 | 0,4777 | 0,6154 | 0,3805 | 0,5228 | 0,4714 |
-| B2-bge — BGE-M3, + autores | 0,6507 | 0,4717 | 0,6752 | 0,4816 | 0,6472 | 0,3873 | 0,5752 | 0,4802 |
-| C2 — BGE-M3, original + tradução (o mesmo que A7) | 0,6284 | 0,4700 | 0,6496 | 0,4777 | 0,6385 | 0,3962 | 0,5529 | 0,4824 |
-| B2t-bge — BGE-M3 com as afirmações de C2, + autores | 0,6646 | 0,4751 | 0,6752 | 0,4816 | 0,6879 | 0,4042 | 0,6131 | 0,4917 |
+| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,5300 | 0,4148 | 0,6078 | 0,5008 | 0,4157 | 0,1097 | 0,3701 | 0,1837 |
+| B2 | BM25, + autores | 0,6576 | 0,3669 | 0,7280 | 0,4478 | 0,5296 | 0,0964 | 0,5319 | 0,1379 |
+| C1 | BM25, afirmação traduzida (o mesmo que A5) | 0,5584 | 0,4795 | 0,6078 | 0,5008 | 0,5065 | 0,3315 | 0,4409 | 0,4739 |
+| B2t | BM25 com as afirmações de C1, + autores | 0,7094 | 0,4325 | 0,7280 | 0,4478 | 0,6438 | 0,3054 | 0,7008 | 0,4434 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,6187 | 0,4668 | 0,6496 | 0,4777 | 0,6154 | 0,3805 | 0,5228 | 0,4714 |
+| B2-bge | BGE-M3, + autores | 0,6507 | 0,4717 | 0,6752 | 0,4816 | 0,6472 | 0,3873 | 0,5752 | 0,4802 |
+| C2 | BGE-M3, original + tradução (o mesmo que A7) | 0,6284 | 0,4700 | 0,6496 | 0,4777 | 0,6385 | 0,3962 | 0,5529 | 0,4824 |
+| B2t-bge | BGE-M3 com as afirmações de C2, + autores | 0,6646 | 0,4751 | 0,6752 | 0,4816 | 0,6879 | 0,4042 | 0,6131 | 0,4917 |
 
-**Pista `authors_with_mentions`** (teste) — o mesmo, com as @menções mantidas como palavras: 782 afirmações com a pista (en 522, de 115, fr 145) e 7 390 sem ela.
+**Pista `authors_with_mentions`** (teste): o mesmo, com as @menções mantidas como palavras. 782 afirmações com a pista (en 522, de 115, fr 145) e 7 390 sem ela.
 
-| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B1 — BM25, título + resumo (o mesmo que A1) | 0,5186 | 0,4145 | 0,5866 | 0,5012 | 0,4064 | 0,1079 | 0,3631 | 0,1836 |
-| B2 — BM25, + autores | 0,6234 | 0,3669 | 0,6774 | 0,4485 | 0,5123 | 0,0945 | 0,5168 | 0,1377 |
-| B1m — BM25, título + resumo, @menções mantidas | 0,5196 | 0,4150 | 0,5866 | 0,5019 | 0,4042 | 0,1072 | 0,3700 | 0,1838 |
-| B2m — BM25, + autores, @menções mantidas | 0,6514 | 0,3674 | 0,7112 | 0,4493 | 0,5239 | 0,0947 | 0,5375 | 0,1373 |
-| B1-bge — BGE-M3, título + resumo (o mesmo que A4) | 0,6052 | 0,4663 | 0,6308 | 0,4770 | 0,6030 | 0,3799 | 0,5149 | 0,4721 |
-| B2-bge — BGE-M3, + autores | 0,6355 | 0,4711 | 0,6553 | 0,4808 | 0,6326 | 0,3868 | 0,5666 | 0,4808 |
-| B1m-bge — BGE-M3, título + resumo, @menções mantidas | 0,6063 | 0,4661 | 0,6270 | 0,4768 | 0,6165 | 0,3796 | 0,5236 | 0,4722 |
-| B2m-bge — BGE-M3, + autores, @menções mantidas | 0,6497 | 0,4703 | 0,6697 | 0,4796 | 0,6551 | 0,3874 | 0,5738 | 0,4804 |
+| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,5186 | 0,4145 | 0,5866 | 0,5012 | 0,4064 | 0,1079 | 0,3631 | 0,1836 |
+| B2 | BM25, + autores | 0,6234 | 0,3669 | 0,6774 | 0,4485 | 0,5123 | 0,0945 | 0,5168 | 0,1377 |
+| B1m | BM25, título + resumo, @menções mantidas | 0,5196 | 0,4150 | 0,5866 | 0,5019 | 0,4042 | 0,1072 | 0,3700 | 0,1838 |
+| B2m | BM25, + autores, @menções mantidas | 0,6514 | 0,3674 | 0,7112 | 0,4493 | 0,5239 | 0,0947 | 0,5375 | 0,1373 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,6052 | 0,4663 | 0,6308 | 0,4770 | 0,6030 | 0,3799 | 0,5149 | 0,4721 |
+| B2-bge | BGE-M3, + autores | 0,6355 | 0,4711 | 0,6553 | 0,4808 | 0,6326 | 0,3868 | 0,5666 | 0,4808 |
+| B1m-bge | BGE-M3, título + resumo, @menções mantidas | 0,6063 | 0,4661 | 0,6270 | 0,4768 | 0,6165 | 0,3796 | 0,5236 | 0,4722 |
+| B2m-bge | BGE-M3, + autores, @menções mantidas | 0,6497 | 0,4703 | 0,6697 | 0,4796 | 0,6551 | 0,3874 | 0,5738 | 0,4804 |
 
 Dev:
 
-**Pista `venue`** (dev) — a afirmação nomeia a revista do artigo certo: 390 afirmações com a pista (en 326, de 16, fr 48) e 4 603 sem ela.
+**Pista `venue`** (dev): a afirmação menciona a revista do artigo certo. 390 afirmações com a pista (en 326, de 16, fr 48) e 4 603 sem ela.
 
-| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B1 — BM25, título + resumo (o mesmo que A1) | 0,5288 | 0,4349 | 0,5649 | 0,5076 | 0,3750 | 0,1462 | 0,3351 | 0,2005 |
-| B3 — BM25, + revista | 0,6171 | 0,4356 | 0,6614 | 0,5081 | 0,3958 | 0,1480 | 0,3896 | 0,2012 |
-| C1 — BM25, afirmação traduzida (o mesmo que A5) | 0,5518 | 0,4909 | 0,5649 | 0,5076 | 0,3750 | 0,3423 | 0,5215 | 0,4834 |
-| B3t — BM25 com as afirmações de C1, + revista | 0,6501 | 0,4921 | 0,6614 | 0,5081 | 0,5312 | 0,3423 | 0,6128 | 0,4887 |
-| B1-bge — BGE-M3, título + resumo (o mesmo que A4) | 0,5632 | 0,4972 | 0,5552 | 0,5058 | 0,4271 | 0,3961 | 0,6632 | 0,5074 |
-| B3-bge — BGE-M3, + revista | 0,5814 | 0,4943 | 0,5769 | 0,5027 | 0,4271 | 0,3998 | 0,6632 | 0,5018 |
-| C2 — BGE-M3, original + tradução (o mesmo que A7) | 0,5606 | 0,5012 | 0,5552 | 0,5058 | 0,4656 | 0,4185 | 0,6285 | 0,5231 |
-| B3t-bge — BGE-M3 com as afirmações de C2, + revista | 0,5829 | 0,4989 | 0,5769 | 0,5027 | 0,4813 | 0,4159 | 0,6569 | 0,5254 |
+| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,5288 | 0,4349 | 0,5649 | 0,5076 | 0,3750 | 0,1462 | 0,3351 | 0,2005 |
+| B3 | BM25, + revista | 0,6171 | 0,4356 | 0,6614 | 0,5081 | 0,3958 | 0,1480 | 0,3896 | 0,2012 |
+| C1 | BM25, afirmação traduzida (o mesmo que A5) | 0,5518 | 0,4909 | 0,5649 | 0,5076 | 0,3750 | 0,3423 | 0,5215 | 0,4834 |
+| B3t | BM25 com as afirmações de C1, + revista | 0,6501 | 0,4921 | 0,6614 | 0,5081 | 0,5312 | 0,3423 | 0,6128 | 0,4887 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,5632 | 0,4972 | 0,5552 | 0,5058 | 0,4271 | 0,3961 | 0,6632 | 0,5074 |
+| B3-bge | BGE-M3, + revista | 0,5814 | 0,4943 | 0,5769 | 0,5027 | 0,4271 | 0,3998 | 0,6632 | 0,5018 |
+| C2 | BGE-M3, original + tradução (o mesmo que A7) | 0,5606 | 0,5012 | 0,5552 | 0,5058 | 0,4656 | 0,4185 | 0,6285 | 0,5231 |
+| B3t-bge | BGE-M3 com as afirmações de C2, + revista | 0,5829 | 0,4989 | 0,5769 | 0,5027 | 0,4813 | 0,4159 | 0,6569 | 0,5254 |
 
-**Pista `venue_with_mentions`** (dev) — o mesmo, com as @menções mantidas como palavras: 611 afirmações com a pista (en 530, de 23, fr 58) e 4 382 sem ela.
+**Pista `venue_with_mentions`** (dev): o mesmo, com as @menções mantidas como palavras. 611 afirmações com a pista (en 530, de 23, fr 58) e 4 382 sem ela.
 
-| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B1 — BM25, título + resumo (o mesmo que A1) | 0,5100 | 0,4328 | 0,5434 | 0,5075 | 0,2826 | 0,1477 | 0,2945 | 0,2021 |
-| B3 — BM25, + revista | 0,5653 | 0,4336 | 0,6016 | 0,5083 | 0,2971 | 0,1495 | 0,3397 | 0,2027 |
-| B1m — BM25, título + resumo, @menções mantidas | 0,5061 | 0,4324 | 0,5389 | 0,5071 | 0,2826 | 0,1477 | 0,2945 | 0,2013 |
-| B3m — BM25, + revista, @menções mantidas | 0,5831 | 0,4345 | 0,6221 | 0,5094 | 0,2971 | 0,1495 | 0,3397 | 0,2030 |
-| B1-bge — BGE-M3, título + resumo (o mesmo que A4) | 0,5707 | 0,4928 | 0,5698 | 0,5005 | 0,4058 | 0,3969 | 0,6437 | 0,5068 |
-| B3-bge — BGE-M3, + revista | 0,5804 | 0,4900 | 0,5810 | 0,4975 | 0,4058 | 0,4006 | 0,6437 | 0,5011 |
-| B1m-bge — BGE-M3, título + resumo, @menções mantidas | 0,5645 | 0,4905 | 0,5648 | 0,4980 | 0,3841 | 0,3925 | 0,6328 | 0,5060 |
-| B3m-bge — BGE-M3, + revista, @menções mantidas | 0,5887 | 0,4883 | 0,5904 | 0,4957 | 0,3949 | 0,3961 | 0,6494 | 0,5013 |
+| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,5100 | 0,4328 | 0,5434 | 0,5075 | 0,2826 | 0,1477 | 0,2945 | 0,2021 |
+| B3 | BM25, + revista | 0,5653 | 0,4336 | 0,6016 | 0,5083 | 0,2971 | 0,1495 | 0,3397 | 0,2027 |
+| B1m | BM25, título + resumo, @menções mantidas | 0,5061 | 0,4324 | 0,5389 | 0,5071 | 0,2826 | 0,1477 | 0,2945 | 0,2013 |
+| B3m | BM25, + revista, @menções mantidas | 0,5831 | 0,4345 | 0,6221 | 0,5094 | 0,2971 | 0,1495 | 0,3397 | 0,2030 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,5707 | 0,4928 | 0,5698 | 0,5005 | 0,4058 | 0,3969 | 0,6437 | 0,5068 |
+| B3-bge | BGE-M3, + revista | 0,5804 | 0,4900 | 0,5810 | 0,4975 | 0,4058 | 0,4006 | 0,6437 | 0,5011 |
+| B1m-bge | BGE-M3, título + resumo, @menções mantidas | 0,5645 | 0,4905 | 0,5648 | 0,4980 | 0,3841 | 0,3925 | 0,6328 | 0,5060 |
+| B3m-bge | BGE-M3, + revista, @menções mantidas | 0,5887 | 0,4883 | 0,5904 | 0,4957 | 0,3949 | 0,3961 | 0,6494 | 0,5013 |
 
-**Pista `authors`** (dev) — a afirmação nomeia um autor ou uma instituição do artigo certo: 581 afirmações com a pista (en 459, de 43, fr 79) e 4 412 sem ela.
+**Pista `authors`** (dev): a afirmação menciona um autor ou uma instituição do artigo certo. 581 afirmações com a pista (en 459, de 43, fr 79) e 4 412 sem ela.
 
-| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B1 — BM25, título + resumo (o mesmo que A1) | 0,5247 | 0,4314 | 0,5449 | 0,5081 | 0,4070 | 0,1242 | 0,4713 | 0,1765 |
-| B2 — BM25, + autores | 0,6417 | 0,3858 | 0,6397 | 0,4563 | 0,5519 | 0,1090 | 0,7019 | 0,1483 |
-| C1 — BM25, afirmação traduzida (o mesmo que A5) | 0,5487 | 0,4887 | 0,5449 | 0,5081 | 0,5543 | 0,3172 | 0,5677 | 0,4756 |
-| B2t — BM25 com as afirmações de C1, + autores | 0,6650 | 0,4410 | 0,6397 | 0,4563 | 0,6899 | 0,2844 | 0,7985 | 0,4421 |
-| B1-bge — BGE-M3, título + resumo (o mesmo que A4) | 0,5940 | 0,4903 | 0,5550 | 0,5039 | 0,7326 | 0,3554 | 0,7451 | 0,4893 |
-| B2-bge — BGE-M3, + autores | 0,6234 | 0,4901 | 0,5802 | 0,5049 | 0,8264 | 0,3517 | 0,7637 | 0,4845 |
-| C2 — BGE-M3, original + tradução (o mesmo que A7) | 0,5974 | 0,4938 | 0,5550 | 0,5039 | 0,7519 | 0,3789 | 0,7595 | 0,5013 |
-| B2t-bge — BGE-M3 com as afirmações de C2, + autores | 0,6252 | 0,4948 | 0,5802 | 0,5049 | 0,8167 | 0,3709 | 0,7821 | 0,5074 |
+| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,5247 | 0,4314 | 0,5449 | 0,5081 | 0,4070 | 0,1242 | 0,4713 | 0,1765 |
+| B2 | BM25, + autores | 0,6417 | 0,3858 | 0,6397 | 0,4563 | 0,5519 | 0,1090 | 0,7019 | 0,1483 |
+| C1 | BM25, afirmação traduzida (o mesmo que A5) | 0,5487 | 0,4887 | 0,5449 | 0,5081 | 0,5543 | 0,3172 | 0,5677 | 0,4756 |
+| B2t | BM25 com as afirmações de C1, + autores | 0,6650 | 0,4410 | 0,6397 | 0,4563 | 0,6899 | 0,2844 | 0,7985 | 0,4421 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,5940 | 0,4903 | 0,5550 | 0,5039 | 0,7326 | 0,3554 | 0,7451 | 0,4893 |
+| B2-bge | BGE-M3, + autores | 0,6234 | 0,4901 | 0,5802 | 0,5049 | 0,8264 | 0,3517 | 0,7637 | 0,4845 |
+| C2 | BGE-M3, original + tradução (o mesmo que A7) | 0,5974 | 0,4938 | 0,5550 | 0,5039 | 0,7519 | 0,3789 | 0,7595 | 0,5013 |
+| B2t-bge | BGE-M3 com as afirmações de C2, + autores | 0,6252 | 0,4948 | 0,5802 | 0,5049 | 0,8167 | 0,3709 | 0,7821 | 0,5074 |
 
-**Pista `authors_with_mentions`** (dev) — o mesmo, com as @menções mantidas como palavras: 643 afirmações com a pista (en 511, de 50, fr 82) e 4 350 sem ela.
+**Pista `authors_with_mentions`** (dev): o mesmo, com as @menções mantidas como palavras. 643 afirmações com a pista (en 511, de 50, fr 82) e 4 350 sem ela.
 
-| Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B1 — BM25, título + resumo (o mesmo que A1) | 0,5226 | 0,4304 | 0,5475 | 0,5071 | 0,3700 | 0,1238 | 0,4602 | 0,1766 |
-| B2 — BM25, + autores | 0,6207 | 0,3853 | 0,6221 | 0,4562 | 0,4947 | 0,1083 | 0,6884 | 0,1474 |
-| B1m — BM25, título + resumo, @menções mantidas | 0,5210 | 0,4297 | 0,5456 | 0,5063 | 0,3700 | 0,1238 | 0,4602 | 0,1758 |
-| B2m — BM25, + autores, @menções mantidas | 0,6387 | 0,3850 | 0,6444 | 0,4556 | 0,5013 | 0,1083 | 0,6868 | 0,1485 |
-| B1-bge — BGE-M3, título + resumo (o mesmo que A4) | 0,5958 | 0,4886 | 0,5660 | 0,5015 | 0,6800 | 0,3554 | 0,7301 | 0,4901 |
-| B2-bge — BGE-M3, + autores | 0,6212 | 0,4885 | 0,5882 | 0,5026 | 0,7507 | 0,3530 | 0,7480 | 0,4852 |
-| B1m-bge — BGE-M3, título + resumo, @menções mantidas | 0,5895 | 0,4862 | 0,5608 | 0,4990 | 0,6590 | 0,3522 | 0,7260 | 0,4888 |
-| B2m-bge — BGE-M3, + autores, @menções mantidas | 0,6222 | 0,4867 | 0,5912 | 0,5002 | 0,7380 | 0,3496 | 0,7449 | 0,4866 |
+| ID | Sistema | todos: com | todos: sem | EN com | EN sem | DE com | DE sem | FR com | FR sem |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B1 | BM25, título + resumo (o mesmo que A1) | 0,5226 | 0,4304 | 0,5475 | 0,5071 | 0,3700 | 0,1238 | 0,4602 | 0,1766 |
+| B2 | BM25, + autores | 0,6207 | 0,3853 | 0,6221 | 0,4562 | 0,4947 | 0,1083 | 0,6884 | 0,1474 |
+| B1m | BM25, título + resumo, @menções mantidas | 0,5210 | 0,4297 | 0,5456 | 0,5063 | 0,3700 | 0,1238 | 0,4602 | 0,1758 |
+| B2m | BM25, + autores, @menções mantidas | 0,6387 | 0,3850 | 0,6444 | 0,4556 | 0,5013 | 0,1083 | 0,6868 | 0,1485 |
+| B1-bge | BGE-M3, título + resumo (o mesmo que A4) | 0,5958 | 0,4886 | 0,5660 | 0,5015 | 0,6800 | 0,3554 | 0,7301 | 0,4901 |
+| B2-bge | BGE-M3, + autores | 0,6212 | 0,4885 | 0,5882 | 0,5026 | 0,7507 | 0,3530 | 0,7480 | 0,4852 |
+| B1m-bge | BGE-M3, título + resumo, @menções mantidas | 0,5895 | 0,4862 | 0,5608 | 0,4990 | 0,6590 | 0,3522 | 0,7260 | 0,4888 |
+| B2m-bge | BGE-M3, + autores, @menções mantidas | 0,6222 | 0,4867 | 0,5912 | 0,5002 | 0,7380 | 0,3496 | 0,7449 | 0,4866 |

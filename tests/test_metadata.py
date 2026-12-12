@@ -9,7 +9,7 @@ from metadata import author_names, build, reranker_document
 
 
 class TestMetadata(unittest.TestCase):
-    def test_build_keeps_the_fields_of_each_experiment(self):
+    def test_build(self):
         articles = [
             {
                 "pubkey": 7,
@@ -25,7 +25,7 @@ class TestMetadata(unittest.TestCase):
         self.assertEqual(build(articles, "B4")[0]["text"], "Title Abstract Author Venue")
         self.assertEqual(article_text(build(articles, "B1")[0]), "Title Abstract")
 
-    def test_author_names_drop_affiliations_and_contribution_notes(self):
+    def test_author_names(self):
         authors = (
             "AALA ABDELGADIR, Stanford University; VASILIKI FOUKA, Stanford University"
         )
@@ -40,7 +40,7 @@ class TestMetadata(unittest.TestCase):
             "Ben Goldacre",
         )
 
-    def test_reranker_document_puts_metadata_before_the_abstract(self):
+    def test_reranker_document(self):
         article = {
             "title": "Title",
             "venue": "Venue",

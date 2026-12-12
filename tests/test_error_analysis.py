@@ -10,7 +10,7 @@ from error_analysis import Clusters, holm, mentions_authors, mentions_venue
 
 
 class TestCues(unittest.TestCase):
-    def test_venue_names_and_acronyms(self):
+    def test_venue_cues(self):
         self.assertTrue(mentions_venue("New study in the NEJM shows", "New England Journal of Medicine"))
         self.assertTrue(mentions_venue("published in The Lancet today", "The Lancet"))
         self.assertTrue(mentions_venue("via PNAS News", "Proceedings of the National Academy of Sciences"))
@@ -18,13 +18,13 @@ class TestCues(unittest.TestCase):
         self.assertTrue(mentions_venue("Science Magazine reports", "Science"))
         self.assertTrue(mentions_venue("a preprint on medrxiv", "medRxiv (Cold Spring Harbor Laboratory)"))
 
-    def test_no_match_inside_words_or_on_common_words(self):
+    def test_venue_false_matches(self):
         self.assertFalse(mentions_venue("this hormone is done", "PLOS ONE"))
         self.assertFalse(mentions_venue("Millionen Personen", "PLOS ONE"))
         self.assertFalse(mentions_venue("the coronavirus journal", "RNA Biology"))
         self.assertFalse(mentions_venue("political science matters", "Science"))
 
-    def test_author_cue_needs_a_rare_word_of_the_authors_field(self):
+    def test_author_cue(self):
         authors = "John P. A. Ioannidis, Stanford University; Ann Smith, Department of Medicine"
         always = lambda word: word not in {"Department", "University"}
         self.assertTrue(mentions_authors("Fresh pre-print by Ioannidis", authors, always))

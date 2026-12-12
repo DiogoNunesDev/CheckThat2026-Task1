@@ -67,6 +67,10 @@ NAMES = {
     "C4-en": "C3 + bge-reranker (consulta EN)",
     "C5": "C3 + Qwen3-Reranker",
     "C5-en": "C3 + Qwen3-Reranker (consulta EN)",
+    "C6": "C3 + Qwen3-Reranker-4B",
+    "C7": "C3 + Qwen3-Reranker, 1024 tokens",
+    "C8": "C7 + revista e autores",
+    "C9": "soma ponderada de C1, C2 e Qwen3",
 }
 for block in ("B1", "B2", "B3", "B4", "B1m", "B2m", "B3m", "B4m"):
     NAMES[f"{block}-bge"] = NAMES[block].replace("BM25", "BGE-M3")
@@ -98,15 +102,20 @@ COMPARISONS = {
         ("C3", "C1"), ("C3", "C2"), ("C4", "C3"), ("C5", "C3"), ("C5", "C4"),
         ("C4-en", "C4"), ("C5-en", "C5"), ("C4-en", "C3"), ("C5", "C4-en"),
     ],
+    # The variants run after C1-C5 had been analysed: a longer reranker context (C7), venue and
+    # author names in the reranker's text (C8), a weighted sum of the three scores (C9) and the
+    # 4B reranker (C6). Only C9 was run on test, so there the family has one comparison.
+    "Variantes": [
+        ("C7", "C5"), ("C8", "C7"), ("C8", "C5"), ("C9", "C5"), ("C6", "C5"), ("C6", "C9"),
+    ],
 }
 
-# Colours of the reference palette, in its fixed order, and the chart inks.
+# Series colours and markers, and the greys for text, grid lines and axes.
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]
 MARKERS = ["o", "s", "^", "D", "v"]
 # A system keeps its colour and marker in every figure; an -en variant has the colour of its
-# reranker, hatched. Chosen so that no two systems drawn side by side have colours that
-# the palette check finds too close (orange-pink, green-pink, yellow-orange); C5 is blue,
-# which is distinct from all four.
+# reranker, hatched. Systems drawn side by side never get a pair that colour-blind readers
+# confuse (orange-pink, green-pink, yellow-orange). C5 is blue, which stands apart from all four.
 SYSTEM_STYLE = {"C5": 0, "C5-en": 0, "A5": 1, "C1": 1, "A7": 2, "C2": 2, "C3": 3, "C4": 4, "C4-en": 4}
 INK, INK_2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 
@@ -796,11 +805,11 @@ def figures(split, table, overlap_result, metadata_deltas, rerank_result, runs):
 
 
 def fmt(value, digits=4):
-    return "–" if value is None else f"{value:.{digits}f}"
+    return "-" if value is None else f"{value:.{digits}f}"
 
 
 def summary_markdown(split, table, tests, overlap_result, comp, meta, trunc, rerank_result):
-    out = [f"# Análise de erros — split {split}", ""]
+    out = [f"# Análise de erros ({split})", ""]
     out += ["## Resultados com intervalos de confiança (bootstrap por artigo, 95%)", ""]
     out += ["| ID | Sistema | EN | DE | FR | Média | IC 95% | R@5 média | nDCG@5 média |", "|---|---|---:|---:|---:|---:|---|---:|---:|"]
     for name, row in table.items():
@@ -823,7 +832,7 @@ def summary_markdown(split, table, tests, overlap_result, comp, meta, trunc, rer
             )
         out.append("")
     if overlap_result["mrr"]:
-        out += ["## PI1 — MRR@5 por quartil de sobreposição lexical (dentro de cada língua)", ""]
+        out += ["## PI1: MRR@5 por quartil de sobreposição lexical (dentro de cada língua)", ""]
         for language, info in overlap_result["quartiles"].items():
             edges = ", ".join(f"{edge:.2f}" for edge in info["edges"])
             out += [f"### {language.upper()} (limites {edges}; mediana {info['median_overlap']:.2f})", ""]
@@ -832,7 +841,7 @@ def summary_markdown(split, table, tests, overlap_result, comp, meta, trunc, rer
                 if language in values:
                     cells = " | ".join(fmt(value, 3) for value in values[language])
                     rho = overlap_result["spearman"][name][language]
-                    out.append(f"| {name} {NAMES[name]} | {cells} | {'–' if rho is None else f'{rho:+.3f}'} |")
+                    out.append(f"| {name} {NAMES[name]} | {cells} | {'-' if rho is None else f'{rho:+.3f}'} |")
             out.append("")
     if comp:
         out += ["## Complementaridade (acertos no top 5)", ""]
@@ -845,7 +854,7 @@ def summary_markdown(split, table, tests, overlap_result, comp, meta, trunc, rer
                     f"{fmt(row[f'mrr_{first}'])} | {fmt(row[f'mrr_{second}'])} | {fmt(row['oracle_mrr'])} |"
                 )
             out.append("")
-    out += ["## PI2 — Pistas de revista e de autores nas afirmações", ""]
+    out += ["## PI2: pistas de revista e de autores nas afirmações", ""]
     out += ["| Língua | n | revista | revista (@ mantidas) | autores/instituição | autores (@ mantidas) |", "|---|---:|---:|---:|---:|---:|"]
     for language, row in meta["counts"].items():
         out.append(
@@ -872,15 +881,15 @@ def summary_markdown(split, table, tests, overlap_result, comp, meta, trunc, rer
         for block, row in trunc.items():
             out.append(
                 f"| {block} | {row['median_tokens']:.0f} | {100 * row['over_512']:.1f}% | "
-                f"{fmt(100 * row['authors_cut'], 1) + '%' if 'authors_cut' in row else '–'} | "
-                f"{fmt(100 * row['venue_cut'], 1) + '%' if 'venue_cut' in row else '–'} |"
+                f"{fmt(100 * row['authors_cut'], 1) + '%' if 'authors_cut' in row else '-'} | "
+                f"{fmt(100 * row['venue_cut'], 1) + '%' if 'venue_cut' in row else '-'} |"
             )
         out.append("")
     if rerank_result["recall_at"]:
         out += [
-            "## PI3 — Recall@k (média das línguas)",
+            "## PI3: Recall@k (média das línguas)",
             "",
-            "C1–C3 são a primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, por isso o seu Recall@100 é o de C3.",
+            "C1-C3 são a primeira fase. C4 e C5 só reordenam os 100 candidatos de C3, e o seu Recall@100 é o de C3.",
             "",
             "| Sistema | " + " | ".join(f"@{d}" for d in DEPTHS) + " |",
             "|---|" + "---:|" * len(DEPTHS),
@@ -890,7 +899,7 @@ def summary_markdown(split, table, tests, overlap_result, comp, meta, trunc, rer
         out.append("")
     for name, info in rerank_result["transitions"].items():
         out += [
-            f"### Transições C3 → {name} (posição do artigo certo)",
+            f"### Transições de C3 para {name} (posição do artigo certo)",
             "",
             "Linhas: posição em C3; colunas: posição depois da reordenação.",
             "",

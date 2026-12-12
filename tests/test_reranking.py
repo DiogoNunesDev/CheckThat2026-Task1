@@ -29,14 +29,14 @@ class CountingScorer:
 
 
 class TestReranking(unittest.TestCase):
-    def test_higher_score_comes_first(self):
+    def test_order(self):
         self.assertEqual(order_by_score([1, 2, 3], {1: 0.1, 2: 0.9, 3: 0.4}), [2, 3, 1])
 
-    def test_a_tie_keeps_the_candidate_order(self):
+    def test_ties(self):
         self.assertEqual(order_by_score([20, 10], {20: 0.5, 10: 0.5}), [20, 10])
         self.assertEqual(order_by_score([10, 20], {20: 0.5, 10: 0.5}), [10, 20])
 
-    def test_checkpoint_is_reused_only_for_the_same_input(self):
+    def test_checkpoint(self):
         claims = [{"id": "en_dev_0", "text": "a claim"}]
         rows = [candidates_row("en_dev_0", 3, [1, 2, 3])]
         with tempfile.TemporaryDirectory() as folder:
@@ -65,7 +65,7 @@ class TestReranking(unittest.TestCase):
             self.assertEqual(scorer.pairs, 11)
             self.assertEqual(result[0]["top5"], [3, 1])
 
-    def test_a_checkpoint_line_cut_short_does_not_swallow_the_next_row(self):
+    def test_broken_checkpoint_line(self):
         claims = [{"id": f"en_dev_{i}", "text": f"claim {i}"} for i in range(2)]
         rows = [candidates_row(f"en_dev_{i}", 3, [1, 2, 3]) for i in range(2)]
         with tempfile.TemporaryDirectory() as folder:
@@ -79,7 +79,7 @@ class TestReranking(unittest.TestCase):
             rank_candidates(rows, ARTICLES, claims, scorer, checkpoint, "model")
             self.assertEqual(scorer.pairs, 6)
 
-    def test_c5_scorer_string_stays_the_same(self):
+    def test_c5_scorer_string(self):
         # C5 checkpoints are reused only when this string is unchanged.
         self.assertEqual(
             qwen_scorer_id(QWEN_MODEL, 512),
@@ -87,7 +87,7 @@ class TestReranking(unittest.TestCase):
         )
         self.assertNotEqual(qwen_scorer_id(QWEN_MODEL, 1024), qwen_scorer_id(QWEN_MODEL, 512))
 
-    def test_scores_are_kept_and_reused(self):
+    def test_score_cache(self):
         claims = [{"id": "en_dev_0", "text": "a claim"}]
         rows = [candidates_row("en_dev_0", 3, [1, 2, 3])]
         with tempfile.TemporaryDirectory() as folder:
@@ -103,7 +103,7 @@ class TestReranking(unittest.TestCase):
             self.assertEqual(again[0]["scores"], first[0]["scores"])
             self.assertEqual(scorer.pairs, 3)
 
-    def test_a_different_document_is_scored_again(self):
+    def test_changed_document(self):
         claims = [{"id": "en_dev_0", "text": "a claim"}]
         rows = [candidates_row("en_dev_0", 3, [1, 2, 3])]
         seen = []

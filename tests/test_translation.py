@@ -10,7 +10,7 @@ from translation import is_cached, join_original_and_translation
 
 
 class TestTranslation(unittest.TestCase):
-    def test_join_keeps_english_and_adds_the_translation(self):
+    def test_join(self):
         claims = [
             {"id": "en_dev_1", "language": "en", "text": "English claim"},
             {"id": "de_dev_1", "language": "de", "text": "Deutscher Satz"},
@@ -24,14 +24,14 @@ class TestTranslation(unittest.TestCase):
         self.assertEqual(combined[1]["text"], "Deutscher Satz German sentence")
         self.assertEqual(combined[1]["language"], "de")
 
-    def test_cache_needs_the_same_text_and_model(self):
+    def test_cache_key(self):
         cache = {"de_dev_1": {"source": "Satz", "model": "m", "text": "Sentence"}}
         self.assertTrue(is_cached(cache, {"id": "de_dev_1", "text": "Satz"}, "m"))
         self.assertFalse(is_cached(cache, {"id": "de_dev_1", "text": "Neuer Satz"}, "m"))
         self.assertFalse(is_cached(cache, {"id": "de_dev_1", "text": "Satz"}, "other"))
         self.assertFalse(is_cached(cache, {"id": "de_dev_2", "text": "Satz"}, "m"))
 
-    def test_a_cache_cut_short_is_read_as_empty(self):
+    def test_truncated_cache(self):
         saved_cache = translation.CACHE
         with tempfile.TemporaryDirectory() as folder:
             translation.CACHE = Path(folder) / "claims.json"

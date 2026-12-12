@@ -18,7 +18,7 @@ class TestPreprocess(unittest.TestCase):
         self.assertEqual(clean_text("COVID\u201119"), "COVID-19")
         self.assertEqual(clean_text("olá"), "olá")
 
-    def test_inequalities_are_not_tags(self):
+    def test_inequalities(self):
         self.assertEqual(clean_text("p<0.001 and OR>2"), "p<0.001 and OR>2")
         self.assertEqual(clean_text("p &lt; 0.05 vs &gt; 80"), "p < 0.05 vs > 80")
         self.assertEqual(clean_text("<h3>Background</h3>Text<br/>more"), "Background Text more")

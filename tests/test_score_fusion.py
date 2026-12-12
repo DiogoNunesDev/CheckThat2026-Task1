@@ -22,7 +22,7 @@ def claim(claim_id, pubkey, top, language="en"):
 
 
 class TestScoreFusion(unittest.TestCase):
-    def test_grid_covers_the_simplex(self):
+    def test_grid(self):
         grid = weight_grid()
         self.assertEqual(len(grid), 66)
         self.assertIn((1.0, 0.0, 0.0), grid)
@@ -32,22 +32,22 @@ class TestScoreFusion(unittest.TestCase):
             self.assertAlmostEqual(sum(weights), 1.0)
             self.assertTrue(all(weight >= 0 for weight in weights))
 
-    def test_minmax_and_a_flat_channel(self):
+    def test_minmax(self):
         self.assertEqual(normalize({1: 5.0, 2: 9.0}, [1, 2]), {1: 0.0, 2: 1.0})
         self.assertEqual(normalize({1: 3.0, 2: 3.0}, [1, 2]), {1: 0.0, 2: 0.0})
 
-    def test_a_tie_keeps_the_candidate_order(self):
+    def test_ties(self):
         channels = [{1: 0.5, 2: 0.5}, {1: 0.0, 2: 0.0}, {1: 0.2, 2: 0.2}]
         self.assertEqual(fuse([1, 2], channels, (0.2, 0.3, 0.5)), [1, 2])
 
-    def test_qwen_alone_follows_the_qwen_scores(self):
+    def test_qwen_only(self):
         channels = [{1: 1.0, 2: 0.0}, {1: 0.0, 2: 0.0}, {1: 0.0, 2: 1.0}]
         self.assertEqual(fuse([1, 2], channels, (0.0, 0.0, 1.0)), [2, 1])
 
     def test_weights_roundtrip(self):
         self.assertEqual(loaded_weights(stored_weights((0.4, 0.1, 0.5))), (0.4, 0.1, 0.5))
 
-    def test_the_search_picks_the_mix_that_wins(self):
+    def test_search(self):
         # Each channel alone ranks the gold paper second. Together, 1 is first.
         fused = [claim("en_dev_0", 1, [2, 3, 1])]
         raw = [
@@ -59,7 +59,7 @@ class TestScoreFusion(unittest.TestCase):
         self.assertEqual(weights, (0.4, 0.1, 0.5))
         self.assertEqual(mean["mrr"], 1.0)
 
-    def test_missing_dev_weights_stop_the_test_split(self):
+    def test_missing_dev_weights(self):
         previous = evaluate.OUTPUT_FOLDER
         evaluate.OUTPUT_FOLDER = "missing-weights"
         try:

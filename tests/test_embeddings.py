@@ -26,19 +26,19 @@ class TestEmbeddings(unittest.TestCase):
         self.assertEqual(add_prefix("paper", "e5-large", "passage"), "passage: paper")
         self.assertEqual(add_prefix("claim", "bge-m3", "query"), "claim")
 
-    def test_tie_breaks_by_smaller_pubkey(self):
+    def test_tie_break_pubkey(self):
         scores = np.array([0.2, 0.9, 0.9, 0.1])
         self.assertEqual(top_pubkeys(scores, [30, 20, 10, 40], k=2), [10, 20])
 
-    def test_tie_at_the_boundary_keeps_the_smaller_pubkey(self):
+    def test_tie_at_cutoff(self):
         scores = np.array([0.9, 0.5, 0.5, 0.5])
         self.assertEqual(top_pubkeys(scores, [100, 30, 10, 20], k=2), [100, 10])
 
-    def test_k_larger_than_the_collection(self):
+    def test_k_larger_than_collection(self):
         scores = np.array([0.1, 0.3])
         self.assertEqual(top_pubkeys(scores, [1, 2], k=5), [2, 1])
 
-    def test_unload_moves_the_model_off_the_gpu_and_breaks_the_card_link(self):
+    def test_unload(self):
         class Card:
             model = None
 
@@ -59,7 +59,7 @@ class TestEmbeddings(unittest.TestCase):
         self.assertIsNone(model.model_card_data.model)
         self.assertEqual(embeddings._loaded, {})
 
-    def test_a_cache_cut_short_is_encoded_again(self):
+    def test_truncated_cache(self):
         articles = [{"pubkey": 1, "title": "a", "abstract": "b"}, {"pubkey": 2, "title": "c", "abstract": "d"}]
         saved_dir = embeddings.CACHE_DIR
         with tempfile.TemporaryDirectory() as folder:

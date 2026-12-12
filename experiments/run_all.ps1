@@ -1,23 +1,12 @@
-# Runs every experiment on dev and test, most useful results first, then the analyses.
-#
-#   pwsh -File experiments\run_all.ps1        (or: powershell -ExecutionPolicy Bypass -File ...)
-#
-# On an RTX 2060 (6 GB) it takes about 24 hours, almost all of it reranking: Qwen3-Reranker
-# scores about 29 claim-paper pairs per second and bge-reranker about 73, for 100 candidates
-# per claim (4 993 dev and 8 172 test claims). A reranking run saves every claim it finishes
-# in results/checkpoints, so running this script again after a stop continues where it was:
-# a finished reranking is read back from its checkpoint, and the first stages are cheap
-# with the cached embeddings and translations.
-# The log is results/logs/run_all.log.
+# Runs all the experiments on dev and test, then the error analysis.
+#   powershell -ExecutionPolicy Bypass -File experiments\run_all.ps1
+# Takes about 24 h on an RTX 2060 (6 GB), mostly reranking. Reranking saves each finished
+# claim in results/checkpoints, so after a crash just run it again and it picks up from there.
+# Log: results/logs/run_all.log
 
-# Python writes warnings to stderr; they must not stop the script. A failure is the exit code.
+# python prints warnings to stderr, don't stop on those (we check the exit code instead)
 $ErrorActionPreference = "Continue"
 
-# Windows would otherwise sleep after its idle timeout and pause the run. This asks for
-# "system required" while the script runs; it changes no setting, and the display may
-# still turn off.
-Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class KeepAwake { [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags); }'
-[KeepAwake]::SetThreadExecutionState([uint32]2147483649) | Out-Null  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 $python = Join-Path $root ".venv\Scripts\python.exe"
